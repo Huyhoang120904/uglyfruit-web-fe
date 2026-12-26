@@ -76,9 +76,14 @@ function PortalSidebarContent({
   const logoutMutation = useLogout();
 
   async function handleLogout() {
-    await logoutMutation.mutateAsync();
-    router.replace("/login");
-    router.refresh();
+    try {
+      await logoutMutation.mutateAsync();
+    } catch {
+      // Cache đã được xoá trong useLogout onError
+    } finally {
+      router.replace("/login");
+      router.refresh();
+    }
   }
 
   return (
@@ -224,9 +229,14 @@ export function PortalShell({ children }: { children: ReactNode }) {
         : null;
 
   async function handleLogout() {
-    await logoutMutation.mutateAsync();
-    router.replace("/login");
-    router.refresh();
+    try {
+      await logoutMutation.mutateAsync();
+    } catch {
+      // Cache đã được xoá trong useLogout onError
+    } finally {
+      router.replace("/login");
+      router.refresh();
+    }
   }
 
   return (

@@ -31,6 +31,7 @@ export function CreateDraftCardForm({
   } = useForm<DraftCardFormValues>({
     resolver: zodResolver(draftCardFormSchema),
     mode: "onBlur",
+    reValidateMode: "onChange",
     defaultValues: {
       crates_sampled: minCrates,
       fruits_inspected: 60,
@@ -144,14 +145,23 @@ export function CreateDraftCardForm({
             id="draft-crates"
             type="number"
             className="min-h-10 bg-card font-mono tabular-nums"
+            aria-invalid={Boolean(errors.crates_sampled)}
+            aria-describedby={
+              errors.crates_sampled ? "draft-crates-err" : undefined
+            }
             {...register("crates_sampled", { valueAsNumber: true })}
           />
           {errors.crates_sampled ? (
-            <p className="text-[11px] text-destructive">
+            <p
+              id="draft-crates-err"
+              role="alert"
+              className="text-[11px] font-medium text-destructive"
+            >
               {errors.crates_sampled.message}
             </p>
           ) : null}
         </div>
+
         <div className="space-y-1">
           <Label htmlFor="draft-fruits" className="text-xs">
             Số quả kiểm (chuẩn ≥ 48)
@@ -160,9 +170,23 @@ export function CreateDraftCardForm({
             id="draft-fruits"
             type="number"
             className="min-h-10 bg-card font-mono tabular-nums"
+            aria-invalid={Boolean(errors.fruits_inspected)}
+            aria-describedby={
+              errors.fruits_inspected ? "draft-fruits-err" : undefined
+            }
             {...register("fruits_inspected", { valueAsNumber: true })}
           />
+          {errors.fruits_inspected ? (
+            <p
+              id="draft-fruits-err"
+              role="alert"
+              className="text-[11px] font-medium text-destructive"
+            >
+              {errors.fruits_inspected.message}
+            </p>
+          ) : null}
         </div>
+
         <div className="space-y-1">
           <Label htmlFor="draft-brix" className="text-xs">
             Độ ngọt (°Brix)
@@ -172,9 +196,21 @@ export function CreateDraftCardForm({
             type="number"
             step="0.1"
             className="min-h-10 bg-card font-mono tabular-nums"
+            aria-invalid={Boolean(errors.brix)}
+            aria-describedby={errors.brix ? "draft-brix-err" : undefined}
             {...register("brix", { valueAsNumber: true })}
           />
+          {errors.brix ? (
+            <p
+              id="draft-brix-err"
+              role="alert"
+              className="text-[11px] font-medium text-destructive"
+            >
+              {errors.brix.message}
+            </p>
+          ) : null}
         </div>
+
         <div className="space-y-1">
           <Label htmlFor="draft-firmness" className="text-xs">
             Độ cứng (kg/cm²)
@@ -184,9 +220,23 @@ export function CreateDraftCardForm({
             type="number"
             step="0.1"
             className="min-h-10 bg-card font-mono tabular-nums"
+            aria-invalid={Boolean(errors.firmness)}
+            aria-describedby={
+              errors.firmness ? "draft-firmness-err" : undefined
+            }
             {...register("firmness", { valueAsNumber: true })}
           />
+          {errors.firmness ? (
+            <p
+              id="draft-firmness-err"
+              role="alert"
+              className="text-[11px] font-medium text-destructive"
+            >
+              {errors.firmness.message}
+            </p>
+          ) : null}
         </div>
+
         <div className="space-y-1">
           <Label htmlFor="draft-defect" className="text-xs">
             Tỷ lệ lỗi vỏ (%)
@@ -196,9 +246,23 @@ export function CreateDraftCardForm({
             type="number"
             step="0.1"
             className="min-h-10 bg-card font-mono tabular-nums"
+            aria-invalid={Boolean(errors.defect_rate_pct)}
+            aria-describedby={
+              errors.defect_rate_pct ? "draft-defect-err" : undefined
+            }
             {...register("defect_rate_pct", { valueAsNumber: true })}
           />
+          {errors.defect_rate_pct ? (
+            <p
+              id="draft-defect-err"
+              role="alert"
+              className="text-[11px] font-medium text-destructive"
+            >
+              {errors.defect_rate_pct.message}
+            </p>
+          ) : null}
         </div>
+
         <div className="space-y-1">
           <Label htmlFor="draft-color" className="text-xs">
             Màu sắc cảm quan
@@ -206,8 +270,21 @@ export function CreateDraftCardForm({
           <Input
             id="draft-color"
             className="min-h-10 bg-card text-sm"
+            aria-invalid={Boolean(errors.color_stage)}
+            aria-describedby={
+              errors.color_stage ? "draft-color-err" : undefined
+            }
             {...register("color_stage")}
           />
+          {errors.color_stage ? (
+            <p
+              id="draft-color-err"
+              role="alert"
+              className="text-[11px] font-medium text-destructive"
+            >
+              {errors.color_stage.message}
+            </p>
+          ) : null}
         </div>
       </div>
 
@@ -219,8 +296,19 @@ export function CreateDraftCardForm({
           id="draft-notes"
           placeholder="Nhận định bổ sung khi lấy mẫu…"
           className="min-h-10 bg-card text-sm"
+          aria-invalid={Boolean(errors.notes)}
+          aria-describedby={errors.notes ? "draft-notes-err" : undefined}
           {...register("notes")}
         />
+        {errors.notes ? (
+          <p
+            id="draft-notes-err"
+            role="alert"
+            className="text-[11px] font-medium text-destructive"
+          >
+            {errors.notes.message}
+          </p>
+        ) : null}
       </div>
 
       <Button
