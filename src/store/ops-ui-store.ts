@@ -29,10 +29,13 @@ export const ALL_USER_ROLES: UserRole[] = [
   "admin",
 ];
 
+export type MatrixPreset = "all" | "puree_ready" | "urgent";
+
 export interface LotFilters {
   status: string;
   cultivar: string;
   search: string;
+  matrixPreset: MatrixPreset;
 }
 
 export interface OpsUIState {
@@ -40,6 +43,7 @@ export interface OpsUIState {
   activeRolePreview: UserRole;
   selectedLotId: string | null;
   lotFilters: LotFilters;
+  createDialogOpen: boolean;
 }
 
 export interface OpsUIActions {
@@ -49,6 +53,7 @@ export interface OpsUIActions {
   setSelectedLotId: (lotId: string | null) => void;
   setLotFilters: (partial: Partial<LotFilters>) => void;
   resetLotFilters: () => void;
+  setCreateDialogOpen: (open: boolean) => void;
 }
 
 export type OpsUIStore = OpsUIState & OpsUIActions;
@@ -57,13 +62,15 @@ export const defaultLotFilters: LotFilters = {
   status: "all",
   cultivar: "all",
   search: "",
+  matrixPreset: "all",
 };
 
 export const defaultOpsUIState: OpsUIState = {
   sidebarCollapsed: false,
-  activeRolePreview: "dispatcher",
+  activeRolePreview: "qa_reviewer",
   selectedLotId: null,
   lotFilters: defaultLotFilters,
+  createDialogOpen: false,
 };
 
 export function createOpsUIStore(initState: Partial<OpsUIState> = {}) {
@@ -87,5 +94,6 @@ export function createOpsUIStore(initState: Partial<OpsUIState> = {}) {
         },
       })),
     resetLotFilters: () => set({ lotFilters: defaultLotFilters }),
+    setCreateDialogOpen: (createDialogOpen) => set({ createDialogOpen }),
   }));
 }

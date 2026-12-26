@@ -33,32 +33,32 @@ const LOT_STATUS_STYLE: Record<
   { className: string; Icon: typeof Clock }
 > = {
   draft: {
-    className: "border-border bg-muted text-foreground",
+    className: "border-border bg-surface-subtle text-foreground",
     Icon: FilePenLine,
   },
   syncing: {
     className:
-      "border-status-info/30 bg-status-info-bg text-status-info",
+      "border-status-info-border bg-status-info-bg text-status-info",
     Icon: RefreshCw,
   },
   awaiting_qa: {
     className:
-      "border-status-warn/30 bg-status-warn-bg text-status-warn",
+      "border-status-warn-border bg-status-warn-bg text-status-warn",
     Icon: Clock,
   },
   graded: {
     className:
-      "border-status-ok/30 bg-status-ok-bg text-status-ok",
+      "border-status-ok-border bg-status-ok-bg text-status-ok",
     Icon: ShieldCheck,
   },
   partially_allocated: {
     className:
-      "border-status-info/30 bg-status-info-bg text-status-info",
+      "border-status-info-border bg-status-info-bg text-status-info",
     Icon: Truck,
   },
   fully_allocated: {
     className:
-      "border-status-ok/30 bg-status-ok-bg text-status-ok",
+      "border-status-ok-border bg-status-ok-bg text-status-ok",
     Icon: CheckCircle2,
   },
   closed: {
@@ -79,13 +79,13 @@ export function LotStatusBadge({
     <Badge
       variant="outline"
       className={cn(
-        "status-pill inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1 text-xs font-medium",
+        "status-pill inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm px-2 py-0.5 text-[11px] font-bold",
         tone,
         className,
       )}
     >
       <Icon
-        className={cn("size-3.5 shrink-0", status === "syncing" && "animate-spin")}
+        className={cn("size-3 shrink-0", status === "syncing" && "animate-spin")}
         aria-hidden="true"
       />
       <span>{LOT_STATUS_LABELS[status]}</span>
@@ -98,11 +98,11 @@ const CARD_STATUS_STYLE: Record<
   { className: string; Icon: typeof Clock }
 > = {
   draft: {
-    className: "border-status-warn/30 bg-status-warn-bg text-status-warn",
+    className: "border-status-warn-border bg-status-warn-bg text-status-warn",
     Icon: FilePenLine,
   },
   signed: {
-    className: "border-status-ok/30 bg-status-ok-bg text-status-ok",
+    className: "border-status-ok-border bg-status-ok-bg text-status-ok",
     Icon: ShieldCheck,
   },
   superseded: {
@@ -123,11 +123,11 @@ export function GradingCardStatusBadge({
     <Badge
       variant="outline"
       className={cn(
-        "status-pill inline-flex items-center gap-1.5 whitespace-nowrap px-2 py-0.5 text-xs font-medium",
+        "status-pill inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm px-2 py-0.5 text-[11px] font-bold",
         tone,
       )}
     >
-      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+      <Icon className="size-3 shrink-0" aria-hidden="true" />
       <span>
         {revision ? `r${revision} · ` : ""}
         {GRADING_CARD_STATUS_LABELS[status]}
@@ -141,50 +141,37 @@ const SPEC_STATUS_STYLE: Record<
   { className: string; Icon: typeof CheckCircle2 }
 > = {
   eligible: {
-    className: "border-status-ok/30 bg-status-ok-bg text-status-ok",
+    className: "border-status-ok-border bg-status-ok-bg text-status-ok",
     Icon: CheckCircle2,
   },
   awaiting_measurement: {
-    className: "border-status-warn/30 bg-status-warn-bg text-status-warn",
+    className: "border-status-warn-border bg-status-warn-bg text-status-warn",
     Icon: AlertTriangle,
   },
   ineligible: {
-    className: "border-status-err/30 bg-status-err-bg text-status-err",
+    className: "border-status-err-border bg-status-err-bg text-status-err",
     Icon: XCircle,
   },
 };
 
 export function SpecStatusBadge({
   status,
-  prefix,
-  compact = false,
+  label,
 }: {
   status: SpecEvaluationStatus;
-  prefix?: string;
-  compact?: boolean;
+  label?: string;
 }) {
   const { className: tone, Icon } = SPEC_STATUS_STYLE[status];
-  const label = compact
-    ? status === "eligible"
-      ? "Đạt"
-      : status === "awaiting_measurement"
-        ? "Chờ đo"
-        : "Loại"
-    : SPEC_STATUS_LABELS[status];
-
   return (
     <Badge
       variant="outline"
       className={cn(
-        "status-pill inline-flex items-center gap-1 whitespace-nowrap px-2 py-0.5 text-xs font-medium",
+        "status-pill inline-flex items-center gap-1 whitespace-nowrap rounded-sm px-2 py-1 text-[11px] font-bold leading-none",
         tone,
       )}
     >
       <Icon className="size-3 shrink-0" aria-hidden="true" />
-      <span>
-        {prefix ? `${prefix}: ` : ""}
-        {label}
-      </span>
+      <span>{label ?? SPEC_STATUS_LABELS[status]}</span>
     </Badge>
   );
 }
@@ -194,15 +181,15 @@ const SOURCE_TYPE_STYLE: Record<
   { className: string; Icon: typeof Cpu }
 > = {
   ai_vision: {
-    className: "border-status-info/25 bg-status-info-bg text-status-info",
+    className: "border-status-info-border bg-status-info-bg text-status-info",
     Icon: Cpu,
   },
   instrument: {
-    className: "border-border bg-secondary text-foreground",
+    className: "border-border bg-surface-subtle text-heading",
     Icon: Gauge,
   },
   qa: {
-    className: "border-status-ok/25 bg-status-ok-bg text-status-ok",
+    className: "border-status-ok-border bg-status-ok-bg text-status-ok",
     Icon: UserCheck,
   },
 };
@@ -213,7 +200,7 @@ export function SourceTypeBadge({ sourceType }: { sourceType: SourceType }) {
     <Badge
       variant="outline"
       className={cn(
-        "status-pill inline-flex items-center gap-1 whitespace-nowrap px-2 py-0.5 text-[11px] font-medium",
+        "status-pill inline-flex items-center gap-1 whitespace-nowrap rounded-sm px-2 py-0.5 text-[11px] font-bold",
         tone,
       )}
     >

@@ -6,7 +6,6 @@ import {
   DatabaseZap,
   RotateCcw,
   Search,
-  Truck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,14 +26,21 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { CreateLotDialog } from "@/features/lots/components/create-lot-dialog";
 import { LotDetailSheet } from "@/features/lots/components/lot-detail-sheet";
 import {
-  LotStatusBadge,
-  SourceTypeBadge,
   SpecStatusBadge,
 } from "@/features/lots/components/status-badges";
 import { WorkbenchSkeleton } from "@/features/lots/components/workbench-skeleton";
+import {
+  computeFreshnessWindow,
+  extractBrix,
+  findFactoryLineSpec,
+  getLotWeightVarianceKg,
+  getShortSpecLabel,
+  isLotPureeReady,
+  needsFirmnessMeasurement,
+  type FactoryLineKey,
+} from "@/features/lots/freshness";
 import { useLots } from "@/features/lots/hooks";
 import {
   CULTIVAR_LABELS,
@@ -42,213 +48,222 @@ import {
   type LotRead,
   type LotStatus,
 } from "@/features/lots/types";
-import { formatBrix, formatKg, formatTonnes } from "@/lib/format";
+import { formatBrix, formatKg } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { useOpsUIStore } from "@/store/ops-ui-provider";
+import type { MatrixPreset } from "@/store/ops-ui-store";
 
-const TRUCK_CAPACITY_KG = 2000;
+const FACTORY_COLUMNS: Array<{ key: FactoryLineKey; label: string }> = [
+  { key: "puree", label: "Puree" },
+  { key: "juice", label: "Nước ép" },
+  { key: "drying", label: "Sấy dẻo" },
+];
 
-function extractBrix(lot: LotRead): number | null {
-  const measurements = lot.latest_grading_card?.physical_measurements ?? [];
-  const brixItem = measurements.find((m) =>
-    m.metric.toLowerCase().includes("brix"),
-  );
-  return brixItem ? brixItem.value : null;
-}
-
-export function LotsWorkbench({
-  pageTitle = "Điều phối lô xoài & Phiếu phân loại",
-}: {
-  pageTitle?: string;
-}) {
+export function LotsWorkbench({ pageTitle }: { pageTitle?: string }) {
+  void pageTitle;
   const lotFilters = useOpsUIStore((state) => state.lotFilters);
   const setLotFilters = useOpsUIStore((state) => state.setLotFilters);
   const resetLotFilters = useOpsUIStore((state) => state.resetLotFilters);
   const selectedLotId = useOpsUIStore((state) => state.selectedLotId);
   const setSelectedLotId = useOpsUIStore((state) => state.setSelectedLotId);
+  const setCreateDialogOpen = useOpsUIStore((state) => state.setCreateDialogOpen);
 
+  // Truy vấn danh sách từ FastAPI theo filter phía server (status/cultivar/search)
   const lotsQuery = useLots({
     status: lotFilters.status,
     cultivar: lotFilters.cultivar,
     search: lotFilters.search,
   });
 
-  const lots = useMemo(
+  const allLots = useMemo(
     () => lotsQuery.data?.data.items ?? [],
     [lotsQuery.data?.data.items],
   );
   const isDemoFallback = lotsQuery.data?.isDemoFallback ?? false;
 
-  const metrics = useMemo(() => {
-    const totalDeclaredKg = lots.reduce(
-      (sum, lot) => sum + lot.declared_weight_kg,
-      0,
-    );
-    const totalAvailableKg = lots.reduce(
-      (sum, lot) => sum + lot.available_weight_kg,
-      0,
-    );
-    const awaitingQaCount = lots.filter(
-      (lot) => lot.status === "awaiting_qa" || lot.status === "syncing",
+  const stats = useMemo(() => {
+    const totalKg = allLots.reduce((sum, lot) => sum + lot.declared_weight_kg, 0);
+    const pureeReadyCount = allLots.filter(isLotPureeReady).length;
+    const awaitingFirmnessCount = allLots.filter(needsFirmnessMeasurement).length;
+    const urgentCount = allLots.filter(
+      (lot) => computeFreshnessWindow(lot).tone === "urgent",
     ).length;
-    const signedCount = lots.filter(
-      (lot) => lot.latest_grading_card?.status === "signed",
-    ).length;
-    const allocatedKg = Math.max(0, totalDeclaredKg - totalAvailableKg);
-    const truckFillPct = Math.min(
-      100,
-      Math.round((allocatedKg / TRUCK_CAPACITY_KG) * 100),
-    );
-    const remainingKg = Math.max(0, TRUCK_CAPACITY_KG - allocatedKg);
 
     return {
-      totalLots: lotsQuery.data?.data.total ?? lots.length,
-      totalDeclaredKg,
-      totalAvailableKg,
-      awaitingQaCount,
-      signedCount,
-      allocatedKg,
-      truckFillPct,
-      remainingKg,
+      totalLots: allLots.length,
+      totalKg,
+      pureeReadyCount,
+      awaitingFirmnessCount,
+      urgentCount,
     };
-  }, [lots, lotsQuery.data?.data.total]);
+  }, [allLots]);
+
+  const displayedLots = useMemo(() => {
+    if (lotFilters.matrixPreset === "puree_ready") {
+      return allLots.filter(isLotPureeReady);
+    }
+    if (lotFilters.matrixPreset === "urgent") {
+      return allLots.filter(
+        (lot) => computeFreshnessWindow(lot).tone === "urgent",
+      );
+    }
+    return allLots;
+  }, [allLots, lotFilters.matrixPreset]);
 
   const hasActiveFilter =
     lotFilters.status !== "all" ||
     lotFilters.cultivar !== "all" ||
-    lotFilters.search.trim() !== "";
+    lotFilters.search.trim() !== "" ||
+    lotFilters.matrixPreset !== "all";
 
   if (lotsQuery.isLoading) {
     return <WorkbenchSkeleton />;
   }
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            {pageTitle}
-          </h1>
-          <p className="mt-1 max-w-[68ch] text-sm text-muted-foreground">
-            Theo dõi khối lượng khả dụng, đối chiếu tiêu chuẩn nhà máy Puree /
-            Nước ép / Sấy dẻo và niêm phong phiếu QA trước khi gom chuyến.
-          </p>
-        </div>
-        <div className="shrink-0">
-          <CreateLotDialog />
-        </div>
-      </div>
+  const presetChips: Array<{ id: MatrixPreset; label: string; count: number }> = [
+    { id: "all", label: "Tất cả", count: stats.totalLots },
+    { id: "puree_ready", label: "Đạt Puree", count: stats.pureeReadyCount },
+    { id: "urgent", label: "Xuất gấp", count: stats.urgentCount },
+  ];
 
+  function renderFactoryCell(lot: LotRead, lineKey: FactoryLineKey) {
+    const spec = findFactoryLineSpec(lot, lineKey);
+    const card = lot.latest_grading_card;
+    const lowSample = Boolean(card?.low_sample_power);
+
+    if (!spec) {
+      return (
+        <span className="text-xs font-medium text-muted-foreground">
+          Chờ phiếu
+        </span>
+      );
+    }
+
+    return (
+      <SpecStatusBadge
+        status={spec.status}
+        label={getShortSpecLabel(spec, lineKey, lowSample)}
+      />
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
       {isDemoFallback ? (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-status-warn/35 bg-status-warn-bg px-4 py-2.5 text-sm text-status-warn"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-status-warn-border bg-status-warn-bg px-4 py-2 text-xs font-medium text-status-warn"
         >
-          <span className="flex items-center gap-2 font-medium">
+          <span className="flex items-center gap-2 font-bold">
             <DatabaseZap className="size-4 shrink-0" aria-hidden="true" />
             <span>Dữ liệu mô phỏng thí điểm · Chưa kết nối API</span>
           </span>
-          <span className="text-xs">
-            Khởi động FastAPI tại cổng 8000 để đồng bộ dữ liệu thực.
+          <span>
+            Khởi động FastAPI cổng 8000 để đồng bộ dữ liệu thực và lưu vết SHA-256.
           </span>
         </div>
       ) : null}
 
-      {/* Compact single-row KPI ledger strip */}
+      {/* 4 compact porcelain KPI cards matching Cold-Chain Wholesale QC Console */}
       <dl
-        aria-label="Chỉ số vận hành lô xoài"
-        className="grid grid-cols-2 divide-y divide-border overflow-hidden rounded-lg border border-border bg-card lg:grid-cols-4 lg:divide-x lg:divide-y-0"
+        aria-label="Chỉ số kho lạnh và tương thích xưởng"
+        className="grid grid-cols-2 gap-3.5 lg:grid-cols-4"
       >
-        <div className="p-4">
-          <dt className="text-xs font-medium text-muted-foreground">
-            Tổng số lô hiển thị
+        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
+          <dt className="text-xs font-semibold text-muted-foreground">
+            Lô trong kho lạnh
           </dt>
-          <dd className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-foreground">
-            {metrics.totalLots}
+          <dd className="mt-1 font-mono text-[26px] font-bold leading-tight text-heading tabular-nums">
+            {stats.totalLots} lô
           </dd>
           <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-            {formatTonnes(metrics.totalDeclaredKg)} khai báo
+            {formatKg(stats.totalKg)} Xoài Keo &amp; Đài Loan
           </p>
         </div>
-        <div className="border-l border-border p-4 lg:border-l-0">
-          <dt className="text-xs font-medium text-muted-foreground">
-            Khối lượng khả dụng
+
+        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
+          <dt className="text-xs font-semibold text-muted-foreground">
+            Sẵn sàng Xưởng Puree
           </dt>
-          <dd className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-foreground">
-            {formatKg(metrics.totalAvailableKg)}
+          <dd className="mt-1 font-mono text-[26px] font-bold leading-tight text-status-ok tabular-nums">
+            {stats.pureeReadyCount} lô
           </dd>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Sẵn sàng phân bổ chuyến
+          <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+            Đạt ≥ 12.5 °Brix · n ≥ 48
           </p>
         </div>
-        <div className="p-4">
-          <dt className="text-xs font-medium text-muted-foreground">
-            Phiếu đã ký QA
+
+        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
+          <dt className="text-xs font-semibold text-muted-foreground">
+            Chờ đo độ cứng (Sấy)
           </dt>
-          <dd className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-status-ok">
-            {metrics.signedCount}
+          <dd className="mt-1 font-mono text-[26px] font-bold leading-tight text-primary tabular-nums">
+            {stats.awaitingFirmnessCount} lô
           </dd>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Đã niêm phong SHA-256
+            Cần Penetrometer trước 13:00
           </p>
         </div>
-        <div className="border-l border-border p-4 lg:border-l-0">
-          <dt className="text-xs font-medium text-muted-foreground">
-            Chờ QA / đồng bộ
+
+        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
+          <dt className="text-xs font-semibold text-muted-foreground">
+            Cần xuất gấp (&lt; 12h)
           </dt>
-          <dd className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-status-warn">
-            {metrics.awaitingQaCount}
+          <dd className="mt-1 font-mono text-[26px] font-bold leading-tight text-status-err-bar tabular-nums">
+            {stats.urgentCount} lô
           </dd>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Cần rà soát lấy mẫu
+            Ưu tiên ghép xe 2 tấn #01
           </p>
         </div>
       </dl>
 
-      {/* Consolidated 2-tonne truck capacity bar */}
+      {/* Signature Move: 3-Factory Compatibility & Freshness Window Matrix */}
       <section
-        aria-label="Tiến độ gom chuyến xe tải 2 tấn"
-        className="rounded-lg border border-border bg-card p-4"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Truck className="size-4 text-foreground" aria-hidden="true" />
-            <h2 className="font-heading text-sm font-semibold text-foreground">
-              Gom chuyến xe tải 2 tấn (XF-2612A · Bình Dương)
-            </h2>
-          </div>
-          <span className="font-mono text-xs font-semibold tabular-nums text-foreground">
-            {formatKg(metrics.allocatedKg)} / {formatKg(TRUCK_CAPACITY_KG)} (
-            {metrics.truckFillPct}%)
-          </span>
-        </div>
-        <div
-          className="mt-3 h-3 w-full overflow-hidden rounded-full bg-muted"
-          role="progressbar"
-          aria-valuenow={metrics.truckFillPct}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label="Tỷ lệ lấp đầy xe tải 2 tấn"
-        >
-          <div
-            className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
-            style={{ width: `${metrics.truckFillPct}%` }}
-          />
-        </div>
-        <p className="mt-2 text-xs text-muted-foreground tabular-nums">
-          Còn trống {formatKg(metrics.remainingKg)} trước giờ chốt chuyến. Bấm
-          vào từng lô bên dưới để kiểm tra Phiếu phân loại số.
-        </p>
-      </section>
-
-      {/* Filter Toolbar & Semantic Table */}
-      <section
-        aria-label="Danh sách lô xoài"
+        aria-label="Ma trận tương thích 3 xưởng và cửa sổ độ tươi"
         className="overflow-hidden rounded-lg border border-border bg-card"
       >
-        <div className="flex flex-col gap-3 border-b border-border p-4 md:flex-row md:items-end">
-          <div className="flex-1 space-y-1.5">
-            <Label htmlFor="lots-search" className="text-xs text-muted-foreground">
-              Tìm mã lô, nhà vườn hoặc tỉnh
+        <div className="flex flex-col gap-3 border-b border-border-subtle bg-surface-subtle px-4 py-3 md:flex-row md:items-center md:justify-between">
+          <h2 className="font-heading text-base font-extrabold text-heading">
+            Phân luồng trực tiếp theo 3 dây chuyền chế biến (Puree · Nước ép ·
+            Sấy dẻo)
+          </h2>
+
+          <div
+            role="group"
+            aria-label="Lọc nhanh theo nhóm ưu tiên"
+            className="flex flex-wrap items-center gap-2"
+          >
+            {presetChips.map((chip) => {
+              const active = lotFilters.matrixPreset === chip.id;
+              return (
+                <button
+                  key={chip.id}
+                  type="button"
+                  onClick={() => setLotFilters({ matrixPreset: chip.id })}
+                  aria-pressed={active}
+                  className={cn(
+                    "inline-flex min-h-8 items-center rounded-md border px-3 text-xs font-semibold transition-colors",
+                    active
+                      ? "border-heading bg-heading text-white"
+                      : "border-border bg-card text-foreground hover:bg-accent-soft hover:text-heading",
+                  )}
+                >
+                  {chip.label} ({chip.count})
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Search & facet controls */}
+        <div className="flex flex-col gap-2.5 border-b border-border-subtle bg-card px-4 py-3 md:flex-row md:items-end">
+          <div className="flex-1 space-y-1">
+            <Label
+              htmlFor="lots-search"
+              className="text-[11px] font-semibold text-muted-foreground"
+            >
+              Tìm mã lô, HTX hoặc tỉnh
             </Label>
             <div className="relative">
               <Search
@@ -258,20 +273,20 @@ export function LotsWorkbench({
               <Input
                 id="lots-search"
                 type="search"
-                placeholder="Ví dụ: LOT-DN, Suối Lớn, Tiền Giang…"
+                placeholder="LOT-DN, Xuân Lộc, Tiền Giang…"
                 value={lotFilters.search}
                 onChange={(event) =>
                   setLotFilters({ search: event.target.value })
                 }
-                className="min-h-11 pl-9"
+                className="min-h-10 rounded-md pl-9 text-sm"
               />
             </div>
           </div>
 
-          <div className="w-full space-y-1.5 md:w-48">
+          <div className="w-full space-y-1 md:w-44">
             <Label
               htmlFor="lots-status-filter"
-              className="text-xs text-muted-foreground"
+              className="text-[11px] font-semibold text-muted-foreground"
             >
               Trạng thái lô
             </Label>
@@ -279,7 +294,10 @@ export function LotsWorkbench({
               value={lotFilters.status}
               onValueChange={(value) => setLotFilters({ status: value })}
             >
-              <SelectTrigger id="lots-status-filter" className="min-h-11 w-full">
+              <SelectTrigger
+                id="lots-status-filter"
+                className="min-h-10 w-full rounded-md text-sm"
+              >
                 <SelectValue placeholder="Tất cả trạng thái" />
               </SelectTrigger>
               <SelectContent>
@@ -295,10 +313,10 @@ export function LotsWorkbench({
             </Select>
           </div>
 
-          <div className="w-full space-y-1.5 md:w-44">
+          <div className="w-full space-y-1 md:w-40">
             <Label
               htmlFor="lots-cultivar-filter"
-              className="text-xs text-muted-foreground"
+              className="text-[11px] font-semibold text-muted-foreground"
             >
               Giống xoài
             </Label>
@@ -308,7 +326,7 @@ export function LotsWorkbench({
             >
               <SelectTrigger
                 id="lots-cultivar-filter"
-                className="min-h-11 w-full"
+                className="min-h-10 w-full rounded-md text-sm"
               >
                 <SelectValue placeholder="Tất cả giống" />
               </SelectTrigger>
@@ -328,10 +346,10 @@ export function LotsWorkbench({
             <Button
               type="button"
               variant="outline"
-              className="min-h-11 gap-1.5"
+              className="min-h-10 gap-1.5 rounded-md"
               onClick={resetLotFilters}
             >
-              <RotateCcw className="size-4" aria-hidden="true" />
+              <RotateCcw className="size-3.5" aria-hidden="true" />
               <span>Xoá lọc</span>
             </Button>
           ) : null}
@@ -342,151 +360,230 @@ export function LotsWorkbench({
             role="alert"
             className="flex flex-col items-start gap-3 p-6 text-sm text-status-err"
           >
-            <span className="flex items-center gap-2 font-semibold">
+            <span className="flex items-center gap-2 font-bold">
               <AlertTriangle className="size-4" aria-hidden="true" />
-              Không thể tải danh sách lô từ máy chủ
+              Không thể tải ma trận lô từ máy chủ
             </span>
             <p className="text-muted-foreground">
               {lotsQuery.error instanceof Error
                 ? lotsQuery.error.message
-                : "Vui lòng kiểm tra kết nối và thử lại."}
+                : "Vui lòng kiểm tra kết nối FastAPI và thử lại."}
             </p>
             <Button
               variant="outline"
-              className="min-h-11"
+              className="min-h-11 rounded-md"
               onClick={() => void lotsQuery.refetch()}
             >
               Thử tải lại
             </Button>
           </div>
-        ) : lots.length === 0 ? (
+        ) : displayedLots.length === 0 ? (
           <div className="p-10 text-center">
-            <p className="text-sm font-semibold text-foreground">
-              Không tìm thấy lô phù hợp bộ lọc
+            <p className="text-sm font-bold text-heading">
+              Không tìm thấy lô phù hợp điều kiện lọc
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Hãy xoá điều kiện lọc hoặc tạo mới lô xoài đầu vào.
+              Hãy xoá bộ lọc hiện tại hoặc khai báo lô xoài đầu vào mới.
             </p>
-            {hasActiveFilter ? (
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              {hasActiveFilter ? (
+                <Button
+                  variant="outline"
+                  className="min-h-11 rounded-md"
+                  onClick={resetLotFilters}
+                >
+                  Đặt lại bộ lọc
+                </Button>
+              ) : null}
               <Button
-                variant="outline"
-                className="mt-4 min-h-11"
-                onClick={resetLotFilters}
+                className="min-h-11 rounded-md bg-primary text-primary-foreground hover:bg-primary-hover"
+                onClick={() => setCreateDialogOpen(true)}
               >
-                Đặt lại bộ lọc
+                Tạo lô mới
               </Button>
-            ) : null}
+            </div>
           </div>
         ) : (
+          <>
+          <p className="border-b border-border-subtle bg-surface-subtle/50 px-4 py-1.5 text-[11px] font-medium text-muted-foreground lg:hidden">
+            Vuốt ngang bảng để xem đầy đủ 3 xưởng chế biến và đồng hồ độ tươi.
+          </p>
           <div className="overflow-x-auto">
-            <Table>
+            <Table className="min-w-[920px] table-fixed">
               <TableCaption className="sr-only">
-                Danh sách lô xoài công nghiệp, khối lượng, độ ngọt °Brix, nguồn
-                kiểm định và tiêu chuẩn nhà máy.
+                Ma trận tương thích 3 dây chuyền chế biến (Puree, Nước ép, Sấy
+                dẻo) và đồng hồ cửa sổ độ tươi cho từng lô xoài công nghiệp.
               </TableCaption>
+              <colgroup>
+                <col className="w-[20%]" />
+                <col className="w-[14%]" />
+                <col className="w-[13%]" />
+                <col className="w-[13%]" />
+                <col className="w-[13%]" />
+                <col className="w-[15%]" />
+                <col className="w-[12%]" />
+              </colgroup>
               <TableHeader>
-                <TableRow className="bg-muted/50 hover:bg-muted/50">
-                  <TableHead scope="col" className="min-w-44 px-4">
-                    Mã lô & giống
+                <TableRow className="border-b border-border bg-surface-subtle hover:bg-surface-subtle">
+                  <TableHead
+                    scope="col"
+                    className="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.04em] text-muted-foreground"
+                  >
+                    Mã lô &amp; Vùng
                   </TableHead>
-                  <TableHead scope="col" className="min-w-44 px-4">
-                    Nhà vườn / vùng trồng
+                  <TableHead
+                    scope="col"
+                    className="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.04em] text-muted-foreground"
+                  >
+                    Giống · Kg
                   </TableHead>
-                  <TableHead scope="col" className="min-w-36 px-4 text-right">
-                    Khối lượng
+                  <TableHead
+                    scope="col"
+                    className="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.04em] text-muted-foreground"
+                  >
+                    °Brix · Mẫu
                   </TableHead>
-                  <TableHead scope="col" className="min-w-32 px-4 text-right">
-                    Độ ngọt & mẫu
-                  </TableHead>
-                  <TableHead scope="col" className="min-w-52 px-4">
-                    Nguồn & chuẩn nhà máy
-                  </TableHead>
-                  <TableHead scope="col" className="min-w-40 px-4">
-                    Trạng thái
+                  {FACTORY_COLUMNS.map((col) => (
+                    <TableHead
+                      key={col.key}
+                      scope="col"
+                      className="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.04em] text-muted-foreground"
+                    >
+                      {col.label}
+                    </TableHead>
+                  ))}
+                  <TableHead
+                    scope="col"
+                    className="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.04em] text-muted-foreground"
+                  >
+                    Độ tươi còn
                   </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {lots.map((lot) => {
+                {displayedLots.map((lot) => {
                   const brix = extractBrix(lot);
                   const card = lot.latest_grading_card;
+                  const freshness = computeFreshnessWindow(lot);
+                  const varianceKg = getLotWeightVarianceKg(lot);
+                  const isUrgent = freshness.tone === "urgent";
                   const isSelected = selectedLotId === lot.id;
+                  const lowSample = Boolean(card?.low_sample_power);
+
+                  const freshnessTextColor =
+                    freshness.tone === "urgent"
+                      ? "text-status-err"
+                      : freshness.tone === "info"
+                        ? "text-accent-ink"
+                        : "text-status-ok";
+
+                  const freshnessBarColor =
+                    freshness.tone === "urgent"
+                      ? "bg-status-err-bar"
+                      : freshness.tone === "info"
+                        ? "bg-primary"
+                        : "bg-status-ok";
 
                   return (
                     <TableRow
                       key={lot.id}
                       data-state={isSelected ? "selected" : undefined}
-                      className="cursor-pointer transition-colors hover:bg-muted/60"
                       onClick={() => setSelectedLotId(lot.id)}
+                      className={cn(
+                        "cursor-pointer border-b border-border-subtle transition-colors",
+                        isUrgent
+                          ? "bg-row-urgent hover:bg-[#FEF3C7]/60"
+                          : "bg-card hover:bg-surface-subtle",
+                        isSelected && "bg-accent-soft",
+                      )}
                     >
-                      <TableCell className="px-4 py-3 align-top">
+                      <TableCell className="px-3.5 py-3 align-middle">
                         <button
                           type="button"
                           onClick={(event) => {
                             event.stopPropagation();
                             setSelectedLotId(lot.id);
                           }}
-                          className="text-left focus-visible:outline-2 focus-visible:outline-ring"
+                          className="w-full text-left focus-visible:outline-2 focus-visible:outline-ring"
                         >
-                          <span className="block font-mono text-sm font-semibold tabular-nums text-foreground">
+                          <span className="block truncate font-mono text-[13px] font-bold text-foreground tabular-nums">
                             {lot.lot_code}
                           </span>
-                          <span className="mt-0.5 block text-xs text-muted-foreground">
-                            {CULTIVAR_LABELS[lot.cultivar]} · {lot.crates_total} sọt
+                          <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+                            {lot.farm_name}, {lot.province}
                           </span>
                         </button>
                       </TableCell>
-                      <TableCell className="px-4 py-3 align-top">
-                        <span className="block text-sm font-medium text-foreground">
-                          {lot.farm_name}
+
+                      <TableCell className="px-3.5 py-3 align-middle">
+                        <span className="block text-[13px] font-bold text-foreground">
+                          {CULTIVAR_LABELS[lot.cultivar]}
                         </span>
-                        <span className="mt-0.5 block text-xs text-muted-foreground">
-                          {lot.province}
+                        <span
+                          className={cn(
+                            "mt-0.5 block font-mono text-[11px] tabular-nums",
+                            varianceKg !== null
+                              ? "font-bold text-status-err"
+                              : "text-muted-foreground",
+                          )}
+                        >
+                          {formatKg(lot.declared_weight_kg)}
+                          {varianceKg !== null ? ` (${varianceKg})` : ""}
                         </span>
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-right align-top tabular-nums">
-                        <span className="block font-mono text-sm font-semibold text-foreground">
-                          {formatKg(lot.available_weight_kg)}
-                        </span>
-                        <span className="mt-0.5 block font-mono text-xs text-muted-foreground">
-                          / {formatKg(lot.declared_weight_kg)}
-                        </span>
-                      </TableCell>
-                      <TableCell className="px-4 py-3 text-right align-top tabular-nums">
-                        <span className="block font-mono text-sm font-semibold text-foreground">
+
+                      <TableCell className="px-3.5 py-3 align-middle font-mono tabular-nums">
+                        <span className="block text-[13px] font-bold text-foreground">
                           {formatBrix(brix)}
                         </span>
-                        <span className="mt-0.5 block font-mono text-xs text-muted-foreground">
-                          {card ? `n=${card.fruits_inspected}/48` : "Chưa lấy mẫu"}
+                        <span
+                          className={cn(
+                            "mt-0.5 block text-[11px]",
+                            lowSample
+                              ? "font-bold text-status-err"
+                              : "text-muted-foreground",
+                          )}
+                        >
+                          {card ? `n=${card.fruits_inspected}/60` : "Chưa lấy mẫu"}
                         </span>
                       </TableCell>
-                      <TableCell className="px-4 py-3 align-top">
-                        {card ? (
-                          <div className="flex flex-wrap gap-1.5">
-                            {card.visual_assessment?.source_type ? (
-                              <SourceTypeBadge
-                                sourceType={card.visual_assessment.source_type}
-                              />
-                            ) : null}
-                            {card.factory_spec_evaluation
-                              .slice(0, 2)
-                              .map((spec, idx) => (
-                                <SpecStatusBadge
-                                  key={spec.factory_code ?? `${spec.line}-${idx}`}
-                                  status={spec.status}
-                                  prefix={spec.line}
-                                  compact
-                                />
-                              ))}
-                          </div>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">
-                            Chờ phiếu phân loại số
+
+                      {FACTORY_COLUMNS.map((col) => (
+                        <TableCell
+                          key={col.key}
+                          className="px-3.5 py-3 align-middle"
+                        >
+                          {renderFactoryCell(lot, col.key)}
+                        </TableCell>
+                      ))}
+
+                      <TableCell className="px-3.5 py-3 align-middle">
+                        <div className="flex flex-col gap-1">
+                          <span
+                            className={cn(
+                              "font-mono text-xs font-bold tabular-nums",
+                              freshnessTextColor,
+                            )}
+                          >
+                            {freshness.label}
                           </span>
-                        )}
-                      </TableCell>
-                      <TableCell className="px-4 py-3 align-top">
-                        <LotStatusBadge status={lot.status} />
+                          <div
+                            className="h-1.5 w-full overflow-hidden rounded-full bg-border-subtle"
+                            role="progressbar"
+                            aria-valuenow={freshness.fillPct}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-label={`Độ tươi còn lại của ${lot.lot_code}: ${freshness.label}`}
+                          >
+                            <div
+                              className={cn(
+                                "h-full rounded-full transition-[width] duration-300 ease-out",
+                                freshnessBarColor,
+                              )}
+                              style={{ width: `${freshness.fillPct}%` }}
+                            />
+                          </div>
+                        </div>
                       </TableCell>
                     </TableRow>
                   );
@@ -494,6 +591,7 @@ export function LotsWorkbench({
               </TableBody>
             </Table>
           </div>
+          </>
         )}
       </section>
 

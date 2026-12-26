@@ -20,7 +20,7 @@ export function Providers({ children }: { children: ReactNode }) {
         </TooltipProvider>
       </OpsUIStoreProvider>
       {process.env.NODE_ENV === "development" ? (
-        <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left" />
+        <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-right" />
       ) : null}
     </QueryClientProvider>
   );

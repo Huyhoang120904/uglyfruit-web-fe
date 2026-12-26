@@ -81,17 +81,17 @@ function CardDetails({
         </span>
       </div>
 
-      <section aria-label="Cỡ mẫu kiểm định" className="space-y-2 rounded-lg border border-border bg-muted/40 p-3.5">
+      <section aria-label="Cỡ mẫu kiểm định" className="space-y-2 rounded-lg border border-border bg-surface-subtle p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm font-medium text-foreground">
+          <span className="text-sm font-semibold text-heading">
             Độ tin cậy lấy mẫu (Wilson n ≥ 48)
           </span>
-          <span className="font-mono text-xs font-semibold tabular-nums text-foreground">
-            n={card.fruits_inspected}/48 quả · {card.crates_sampled}/{minCratesRequired} sọt
+          <span className="font-mono text-xs font-bold tabular-nums text-foreground">
+            n={card.fruits_inspected}/60 quả · {card.crates_sampled}/{minCratesRequired} sọt
           </span>
         </div>
         <div
-          className="h-2 w-full overflow-hidden rounded-full bg-border"
+          className="h-2 w-full overflow-hidden rounded-full bg-border-subtle"
           role="progressbar"
           aria-valuenow={sampleRatio}
           aria-valuemin={0}
@@ -101,21 +101,21 @@ function CardDetails({
           <div
             className={
               card.low_sample_power
-                ? "h-full rounded-full bg-status-warn transition-all"
+                ? "h-full rounded-full bg-status-err-bar transition-all"
                 : "h-full rounded-full bg-status-ok transition-all"
             }
             style={{ width: `${sampleRatio}%` }}
           />
         </div>
         {card.low_sample_power ? (
-          <p className="flex items-start gap-1.5 text-xs text-status-warn">
+          <p className="flex items-start gap-1.5 text-xs font-medium text-status-err">
             <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
             <span>
               Cỡ mẫu thấp hơn ngưỡng khuyến nghị. Kết quả cần ghi chú rõ khi phân bổ nhà máy.
             </span>
           </p>
         ) : (
-          <p className="flex items-start gap-1.5 text-xs text-status-ok">
+          <p className="flex items-start gap-1.5 text-xs font-medium text-status-ok">
             <ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
             <span>Đạt lực thống kê lấy mẫu cho phân loại lô công nghiệp.</span>
           </p>

@@ -5,7 +5,7 @@ import "./globals.css";
 
 const beVietnamPro = Be_Vietnam_Pro({
   subsets: ["latin", "vietnamese"],
-  weight: ["500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-be-vietnam-pro",
   display: "swap",
 });
@@ -19,18 +19,18 @@ const sourceSans3 = Source_Sans_3({
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600"],
+  weight: ["500", "600", "700"],
   variable: "--font-jetbrains-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
   title: {
-    default: "UglyFruit Supply · Bàn điều hành thu mua & QA",
-    template: "%s · UglyFruit Supply",
+    default: "UglyFruit QC · Ma trận tương thích xưởng & cửa sổ độ tươi",
+    template: "%s · UglyFruit QC",
   },
   description:
-    "Hệ thống quản lý lô xoài công nghiệp, Phiếu phân loại số, kiểm định QA và điều phối gom chuyến 2 tấn.",
+    "Bảng điều hành chuỗi lạnh bán sỉ cho xoài chế biến: phân luồng Puree / Nước ép / Sấy dẻo, Phiếu phân loại số SHA-256 và cửa sổ độ tươi kho mát.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

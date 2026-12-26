@@ -30,6 +30,7 @@ import {
   type CreateLotFormValues,
   type Cultivar,
 } from "@/features/lots/types";
+import { useOpsUIStore } from "@/store/ops-ui-provider";
 
 function todayIsoDate() {
   const now = new Date();
@@ -39,9 +40,17 @@ function todayIsoDate() {
   return `${y}-${m}-${d}`;
 }
 
-export function CreateLotDialog({ triggerLabel = "Tạo lô mới" }: { triggerLabel?: string }) {
-  const [open, setOpen] = useState(false);
-  const [draftId, setDraftId] = useState(() => crypto.randomUUID());
+export function CreateLotDialog({
+  triggerLabel = "Tạo lô mới",
+  showTrigger = true,
+}: {
+  triggerLabel?: string;
+  showTrigger?: boolean;
+}) {
+  const open = useOpsUIStore((state) => state.createDialogOpen);
+  const setOpen = useOpsUIStore((state) => state.setCreateDialogOpen);
+  // Chỉ sinh UUID và ngày mặc định trong event handler để tương thích Next.js 16 Cache Components & tránh lỗi hydration
+  const [draftId, setDraftId] = useState("");
   const createLotMutation = useCreateLot();
 
   const {
@@ -49,6 +58,8 @@ export function CreateLotDialog({ triggerLabel = "Tạo lô mới" }: { triggerL
     control,
     handleSubmit,
     reset,
+    getValues,
+    setValue,
     formState: { errors },
   } = useForm<CreateLotFormValues>({
     resolver: zodResolver(createLotFormSchema),
@@ -58,7 +69,7 @@ export function CreateLotDialog({ triggerLabel = "Tạo lô mới" }: { triggerL
       cultivar: "xoai_keo",
       farm_name: "",
       province: "Đồng Nai",
-      harvest_date: todayIsoDate(),
+      harvest_date: "",
       declared_weight_kg: 500,
       crates_total: 25,
       notes: "",
@@ -69,14 +80,18 @@ export function CreateLotDialog({ triggerLabel = "Tạo lô mới" }: { triggerL
     setOpen(nextOpen);
     if (nextOpen) {
       setDraftId(crypto.randomUUID());
+      if (!getValues("harvest_date")) {
+        setValue("harvest_date", todayIsoDate());
+      }
     }
   }
 
   async function onSubmit(values: CreateLotFormValues) {
+    const activeDraftId = draftId || crypto.randomUUID();
     try {
       await createLotMutation.mutateAsync({
         ...values,
-        draft_id: draftId,
+        draft_id: activeDraftId,
       });
       reset({
         cultivar: "xoai_keo",
@@ -96,21 +111,23 @@ export function CreateLotDialog({ triggerLabel = "Tạo lô mới" }: { triggerL
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
-        <Button className="min-h-11 gap-2 px-4 font-semibold">
-          <Plus className="size-4" aria-hidden="true" />
-          <span>{triggerLabel}</span>
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="max-w-lg sm:max-w-xl">
+      {showTrigger ? (
+        <DialogTrigger asChild>
+          <Button className="min-h-11 gap-1.5 rounded-md bg-primary px-4 text-sm font-bold text-primary-foreground hover:bg-primary-hover">
+            <Plus className="size-4" aria-hidden="true" />
+            <span>{triggerLabel}</span>
+          </Button>
+        </DialogTrigger>
+      ) : null}
+      <DialogContent className="max-w-lg rounded-lg border border-border bg-card sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle className="font-heading text-xl">
+          <DialogTitle className="font-heading text-xl font-bold text-heading">
             Khai báo lô xoài đầu vào
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-muted-foreground">
             Khóa chống tạo trùng tự động (idempotent{" "}
-            <span className="font-mono text-xs">draft_id</span>) giúp an toàn
-            khi mạng yếu hoặc gửi lại.
+            <span className="font-mono text-xs text-heading">draft_id</span>)
+            giúp an toàn khi mạng yếu hoặc gửi lại.
           </DialogDescription>
         </DialogHeader>
 
@@ -128,7 +145,7 @@ export function CreateLotDialog({ triggerLabel = "Tạo lô mới" }: { triggerL
                   >
                     <SelectTrigger
                       id="lot-cultivar"
-                      className="min-h-11 w-full"
+                      className="min-h-11 w-full rounded-md"
                       aria-invalid={Boolean(errors.cultivar)}
                       aria-describedby={
                         errors.cultivar ? "lot-cultivar-error" : undefined
@@ -151,7 +168,7 @@ export function CreateLotDialog({ triggerLabel = "Tạo lô mới" }: { triggerL
                 <p
                   id="lot-cultivar-error"
                   role="alert"
-                  className="text-xs text-destructive"
+                  className="text-xs font-medium text-destructive"
                 >
                   {errors.cultivar.message}
                 </p>
@@ -163,7 +180,7 @@ export function CreateLotDialog({ triggerLabel = "Tạo lô mới" }: { triggerL
               <Input
                 id="lot-harvest-date"
                 type="date"
-                className="min-h-11 tabular-nums"
+                className="min-h-11 rounded-md font-mono tabular-nums"
                 aria-invalid={Boolean(errors.harvest_date)}
                 aria-describedby={
                   errors.harvest_date ? "lot-harvest-date-error" : undefined
@@ -174,7 +191,7 @@ export function CreateLotDialog({ triggerLabel = "Tạo lô mới" }: { triggerL
                 <p
                   id="lot-harvest-date-error"
                   role="alert"
-                  className="text-xs text-destructive"
+                  className="text-xs font-medium text-destructive"
                 >
                   {errors.harvest_date.message}
                 </p>
@@ -187,8 +204,8 @@ export function CreateLotDialog({ triggerLabel = "Tạo lô mới" }: { triggerL
               <Label htmlFor="lot-farm-name">Nhà vườn / Hợp tác xã</Label>
               <Input
                 id="lot-farm-name"
-                placeholder="Ví dụ: HTX Xoài Suối Lớn"
-                className="min-h-11"
+                placeholder="Ví dụ: HTX Xuân Lộc"
+                className="min-h-11 rounded-md"
                 aria-invalid={Boolean(errors.farm_name)}
                 aria-describedby={
                   errors.farm_name ? "lot-farm-name-error" : undefined
@@ -199,7 +216,7 @@ export function CreateLotDialog({ triggerLabel = "Tạo lô mới" }: { triggerL
                 <p
                   id="lot-farm-name-error"
                   role="alert"
-                  className="text-xs text-destructive"
+                  className="text-xs font-medium text-destructive"
                 >
                   {errors.farm_name.message}
                 </p>
@@ -211,7 +228,7 @@ export function CreateLotDialog({ triggerLabel = "Tạo lô mới" }: { triggerL
               <Input
                 id="lot-province"
                 placeholder="Ví dụ: Đồng Nai, Tiền Giang"
-                className="min-h-11"
+                className="min-h-11 rounded-md"
                 aria-invalid={Boolean(errors.province)}
                 aria-describedby={
                   errors.province ? "lot-province-error" : undefined
@@ -222,7 +239,7 @@ export function CreateLotDialog({ triggerLabel = "Tạo lô mới" }: { triggerL
                 <p
                   id="lot-province-error"
                   role="alert"
-                  className="text-xs text-destructive"
+                  className="text-xs font-medium text-destructive"
                 >
                   {errors.province.message}
                 </p>
@@ -239,7 +256,7 @@ export function CreateLotDialog({ triggerLabel = "Tạo lô mới" }: { triggerL
                 inputMode="decimal"
                 step="1"
                 min="1"
-                className="min-h-11 font-mono tabular-nums"
+                className="min-h-11 rounded-md font-mono tabular-nums"
                 aria-invalid={Boolean(errors.declared_weight_kg)}
                 aria-describedby={
                   errors.declared_weight_kg ? "lot-weight-error" : undefined
@@ -250,7 +267,7 @@ export function CreateLotDialog({ triggerLabel = "Tạo lô mới" }: { triggerL
                 <p
                   id="lot-weight-error"
                   role="alert"
-                  className="text-xs text-destructive"
+                  className="text-xs font-medium text-destructive"
                 >
                   {errors.declared_weight_kg.message}
                 </p>
@@ -265,7 +282,7 @@ export function CreateLotDialog({ triggerLabel = "Tạo lô mới" }: { triggerL
                 inputMode="numeric"
                 step="1"
                 min="1"
-                className="min-h-11 font-mono tabular-nums"
+                className="min-h-11 rounded-md font-mono tabular-nums"
                 aria-invalid={Boolean(errors.crates_total)}
                 aria-describedby={
                   errors.crates_total ? "lot-crates-error" : undefined
@@ -276,7 +293,7 @@ export function CreateLotDialog({ triggerLabel = "Tạo lô mới" }: { triggerL
                 <p
                   id="lot-crates-error"
                   role="alert"
-                  className="text-xs text-destructive"
+                  className="text-xs font-medium text-destructive"
                 >
                   {errors.crates_total.message}
                 </p>
@@ -290,7 +307,7 @@ export function CreateLotDialog({ triggerLabel = "Tạo lô mới" }: { triggerL
               id="lot-notes"
               rows={3}
               placeholder="Tình trạng vỏ, độ chín cảm quan, lưu ý vận chuyển…"
-              className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
+              className="flex w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
               aria-invalid={Boolean(errors.notes)}
               aria-describedby={errors.notes ? "lot-notes-error" : undefined}
               {...register("notes")}
@@ -299,14 +316,14 @@ export function CreateLotDialog({ triggerLabel = "Tạo lô mới" }: { triggerL
               <p
                 id="lot-notes-error"
                 role="alert"
-                className="text-xs text-destructive"
+                className="text-xs font-medium text-destructive"
               >
                 {errors.notes.message}
               </p>
             ) : null}
           </div>
 
-          <p className="rounded-md bg-muted px-3 py-2 font-mono text-[11px] text-muted-foreground">
+          <p className="rounded-md border border-border-subtle bg-surface-subtle px-3 py-2 font-mono text-[11px] text-muted-foreground">
             draft_id: {draftId}
           </p>
 
@@ -314,7 +331,7 @@ export function CreateLotDialog({ triggerLabel = "Tạo lô mới" }: { triggerL
             <Button
               type="button"
               variant="outline"
-              className="min-h-11"
+              className="min-h-11 rounded-md"
               onClick={() => setOpen(false)}
               disabled={createLotMutation.isPending}
             >
@@ -322,7 +339,7 @@ export function CreateLotDialog({ triggerLabel = "Tạo lô mới" }: { triggerL
             </Button>
             <Button
               type="submit"
-              className="min-h-11 min-w-32 gap-2"
+              className="min-h-11 min-w-36 gap-2 rounded-md bg-primary font-bold text-primary-foreground hover:bg-primary-hover"
               disabled={createLotMutation.isPending}
             >
               {createLotMutation.isPending ? (
