@@ -7,7 +7,7 @@ Bàn điều hành B2B cho thu mua xoài công nghiệp, Phiếu phân loại s�
 - **Next.js 16** (App Router, Cache Components + Partial Prefetching, TypeScript strict + `noUncheckedIndexedAccess`)
 - **shadcn/ui v4** (Radix UI primitives + Tailwind CSS v4)
 - **TanStack Query v5** (`isServer` `getQueryClient()`, `<HydrationBoundary>`, `lotKeys` factory)
-- **Zustand v5** (SSR-safe `createStore` factory + React Context `useRef` isolation — chỉ lưu UI state)
+- **Zustand v5** (SSR-safe `createStore` factory + React Context cô lập theo từng request bằng lazy `useState` — chỉ lưu UI state)
 - **Zod v4 + React Hook Form** (validate đầu vào & parse hợp đồng API RFC 7807)
 - **Lucide React** (bộ icon vector đồng nhất)
 

@@ -8,6 +8,8 @@ export interface ProblemDetail {
   code?: string;
   request_id?: string;
   errors?: Array<{
+    field?: string;
+    message?: string;
     loc?: Array<string | number>;
     msg?: string;
     type?: string;

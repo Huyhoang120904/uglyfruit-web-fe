@@ -58,18 +58,29 @@ function CardDetails({
   const minCratesRequired = Math.max(3, Math.ceil(0.1 * cratesTotal));
   const sampleRatio = Math.min(100, Math.round((card.fruits_inspected / 48) * 100));
 
-  async function handleSign() {
-    const trimmed = reviewerName.trim();
+  function validateReviewerName(value: string): boolean {
+    const trimmed = value.trim();
     if (trimmed.length < 2) {
       setReviewerError("Vui lòng nhập họ tên QA ký xác nhận (tối thiểu 2 ký tự).");
-      return;
+      return false;
     }
     setReviewerError(null);
-    await signMutation.mutateAsync({
-      lotId,
-      revision: card.revision,
-      payload: { reviewer_name: trimmed },
-    });
+    return true;
+  }
+
+  async function handleSign() {
+    if (!validateReviewerName(reviewerName)) {
+      return;
+    }
+    try {
+      await signMutation.mutateAsync({
+        lotId,
+        revision: card.revision,
+        payload: { reviewer_name: reviewerName.trim() },
+      });
+    } catch {
+      // Lỗi đã được hiển thị qua toast của useSignGradingCard
+    }
   }
 
   return (
@@ -122,42 +133,50 @@ function CardDetails({
         )}
       </section>
 
-      {card.visual_assessment ? (
-        <section aria-label="Đánh giá ngoại quan" className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-foreground">
-              Đánh giá ngoại quan
-            </h3>
-            <SourceTypeBadge sourceType={card.visual_assessment.source_type ?? "ai_vision"} />
-          </div>
-          <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border p-3 text-sm">
-            <div>
-              <dt className="text-xs text-muted-foreground">Tỷ lệ lỗi vỏ</dt>
-              <dd className="font-mono font-semibold tabular-nums text-foreground">
-                {card.visual_assessment.surface_defect_pct !== null &&
-                card.visual_assessment.surface_defect_pct !== undefined
-                  ? `${card.visual_assessment.surface_defect_pct.toLocaleString("vi-VN")}%`
-                  : "Chưa có"}
-              </dd>
+      {card.visual_assessment ? (() => {
+        const defectPct =
+          card.visual_assessment.surface_defect_pct ??
+          card.visual_assessment.defect_rate_pct;
+        const colorLabel =
+          card.visual_assessment.color_index ??
+          card.visual_assessment.color_stage;
+        const noteText =
+          card.visual_assessment.summary ?? card.visual_assessment.notes;
+
+        return (
+          <section aria-label="Đánh giá ngoại quan" className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-foreground">
+                Đánh giá ngoại quan
+              </h3>
+              <SourceTypeBadge sourceType={card.visual_assessment.source_type ?? "ai_vision"} />
             </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">Phân hạng lô</dt>
-              <dd className="font-semibold text-foreground">
-                {card.visual_assessment.uniformity_grade ?? "Đang đánh giá"}
-              </dd>
-            </div>
-            <div className="col-span-2">
-              <dt className="text-xs text-muted-foreground">Màu sắc & nhận định</dt>
-              <dd className="mt-0.5 text-foreground">
-                {card.visual_assessment.color_index
-                  ? `${card.visual_assessment.color_index}. `
-                  : ""}
-                {card.visual_assessment.summary ?? "Không có ghi chú thêm."}
-              </dd>
-            </div>
-          </dl>
-        </section>
-      ) : null}
+            <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border p-3 text-sm">
+              <div>
+                <dt className="text-xs text-muted-foreground">Tỷ lệ lỗi vỏ</dt>
+                <dd className="font-mono font-semibold tabular-nums text-foreground">
+                  {defectPct !== null && defectPct !== undefined
+                    ? `${defectPct.toLocaleString("vi-VN")}%`
+                    : "Chưa có"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Phân hạng lô</dt>
+                <dd className="font-semibold text-foreground">
+                  {card.visual_assessment.uniformity_grade ?? "Đang đánh giá"}
+                </dd>
+              </div>
+              <div className="col-span-2">
+                <dt className="text-xs text-muted-foreground">Màu sắc & nhận định</dt>
+                <dd className="mt-0.5 text-foreground">
+                  {colorLabel ? `${colorLabel}. ` : ""}
+                  {noteText ?? "Không có ghi chú thêm."}
+                </dd>
+              </div>
+            </dl>
+          </section>
+        );
+      })() : null}
 
       <section aria-label="Thông số đo vật lý" className="space-y-2.5">
         <div className="flex items-center gap-1.5">
@@ -248,6 +267,7 @@ function CardDetails({
                 setReviewerName(event.target.value);
                 if (reviewerError) setReviewerError(null);
               }}
+              onBlur={() => validateReviewerName(reviewerName)}
               className="min-h-11"
               aria-invalid={Boolean(reviewerError)}
               aria-describedby={reviewerError ? "qa-reviewer-error" : undefined}

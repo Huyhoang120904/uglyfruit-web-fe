@@ -84,9 +84,12 @@ export const visualAssessmentSchema = z
     source_type: sourceTypeSchema.optional().default("ai_vision"),
     model_version: z.string().optional(),
     surface_defect_pct: nullableNumericSchema.optional(),
+    defect_rate_pct: nullableNumericSchema.optional(),
     color_index: z.string().nullable().optional(),
+    color_stage: z.string().nullable().optional(),
     uniformity_grade: z.string().nullable().optional(),
     summary: z.string().nullable().optional(),
+    notes: z.string().nullable().optional(),
   })
   .catchall(z.unknown());
 
