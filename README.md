@@ -1,17 +1,26 @@
-# UglyFruit Supply — Web Frontend (`uglyfruit-web-fe`)
+# UglyFruit Supply — Web Platform (`uglyfruit-web-fe`)
 
-Bàn điều hành B2B cho thu mua xoài công nghiệp, Phiếu phân loại số (Digital Grading Card), kiểm định QA và gom chuyến xe tải 2 tấn.
+Nền tảng web B2B 3-trong-1 hợp nhất Trang chủ giới thiệu (`/`), Cổng Nhà vườn/HTX (`/grower`), Cổng Nhà máy chế biến (`/factory`), và Bàn kiểm định QA/QC (`/qa` — Cold-Chain Wholesale QC Console).
 
 ## Stack kỹ thuật
 
-- **Next.js 16** (App Router, Cache Components + Partial Prefetching, TypeScript strict + `noUncheckedIndexedAccess`)
-- **shadcn/ui v4** (Radix UI primitives + Tailwind CSS v4)
-- **TanStack Query v5** (`isServer` `getQueryClient()`, `<HydrationBoundary>`, `lotKeys` factory)
-- **Zustand v5** (SSR-safe `createStore` factory + React Context cô lập theo từng request bằng lazy `useState` — chỉ lưu UI state)
-- **Zod v4 + React Hook Form** (validate đầu vào & parse hợp đồng API RFC 7807)
-- **Lucide React** (bộ icon vector đồng nhất)
+- **Next.js 16** (App Router, Cache Components + Partial Prefetching, `src/proxy.ts` route protection, strict TS + `noUncheckedIndexedAccess`)
+- **shadcn/ui v4** + **Animate UI** (`motion`, `Tabs`, `CountingNumber`, `Dialog`, `Sheet`) bọc bởi `<MotionConfig reducedMotion="user">`
+- **Native JS `fetch` Client** (`src/lib/fetch-client.ts`, không dùng axios) hỗ trợ RFC 7807 `ProblemDetail` & AbortController timeout
+- **HttpOnly Cookie BFF Auth** (`/api/auth/{login,register,refresh,logout,me}` + `/api/backend/[...path]` tự động rotate JWT một lần khi `401`)
+- **TanStack Query v5** (`isServer` `getQueryClient()`, `<HydrationBoundary>`) + **Zustand v5** (SSR-safe `createStore` + lazy `useState` Context, chỉ giữ UI state)
+- **Zod v4 + React Hook Form**
 
-## Cài đặt & chạy cục bộ
+## Tài khoản demo thí điểm (mật khẩu `UglyFruit@2027`)
+
+| Email | Vai trò | Cổng mặc định | Quyền chính |
+| --- | --- | --- | --- |
+| `grower@uglyfruit.vn` | `grower` | `/grower` | Khai báo lô đầu vào (`draft_id` idempotent) |
+| `factory@uglyfruit.vn` | `buyer` | `/factory` | Xem spec & giữ chỗ kg (`SELECT ... FOR UPDATE`) |
+| `qa@uglyfruit.vn` | `qa_reviewer` | `/qa` | Lập phiếu nháp & ký số SHA-256 |
+| `admin@uglyfruit.vn` | `admin` | `/qa` | Toàn quyền cả 3 cổng |
+
+## Chạy cục bộ
 
 ```powershell
 Copy-Item .env.example .env.local
@@ -19,14 +28,35 @@ pnpm install
 pnpm dev
 ```
 
-Mở [http://localhost:3000](http://localhost:3000). Nếu backend FastAPI chưa chạy tại `http://localhost:8000`, giao diện tự động hiển thị rõ nhãn **"Dữ liệu mô phỏng thí điểm · Chưa kết nối API"**.
+Mở [http://localhost:3000](http://localhost:3000). Đảm bảo backend FastAPI đang chạy tại `http://127.0.0.1:8000`.
 
-## Biến môi trường
+## Cấu trúc thư mục (colocation theo route)
 
-| Biến | Mặc định | Mô tả |
-| --- | --- | --- |
-| `NEXT_PUBLIC_API_ORIGIN` | `http://localhost:8000` | Origin máy chủ FastAPI cho endpoint `/health/ready` |
-| `NEXT_PUBLIC_API_URL` | `http://localhost:8000/api/v1` | Base URL cho API v1 (`/lots`, `/grading-cards`) |
+```text
+src/
+├── proxy.ts                      # Bảo vệ /grower, /factory, /qa & điều hướng auth
+├── lib/                          # env, fetch-client (native fetch), auth-cookies, roles, lot-contract, query-client, format
+├── store/                        # Zustand v5 UI-only store & SSR-safe provider
+├── components/
+│   ├── ui/                       # shadcn/ui primitives
+│   ├── animate-ui/               # Animate UI components (tabs, counting-number, dialog, sheet)
+│   └── ...                       # brand-mark, status-badges, lot-freshness
+└── app/
+    ├── _api.ts, _schemas.ts, _queries.ts, _components/   # Landing page `/`
+    ├── api/
+    │   ├── auth/                 # login, register, refresh, logout, me (HttpOnly cookies)
+    │   └── backend/[...path]/    # Same-origin authenticated proxy -> FastAPI /api/v1/*
+    ├── (auth)/
+    │   ├── _api.ts, _schemas.ts, _queries.ts
+    │   ├── login/                # Trang đăng nhập + nút điền nhanh tài khoản demo
+    │   └── register/             # Trang đăng ký chọn vai trò
+    ├── (portal)/
+    │   ├── _components/portal-shell.tsx
+    │   ├── grower/               # _api.ts, _schemas.ts, _queries.ts, _components/, page.tsx
+    │   ├── factory/              # _api.ts, _schemas.ts, _queries.ts, _components/, page.tsx
+    │   └── qa/                   # _api.ts, _schemas.ts, _queries.ts, _components/, page.tsx
+    └── lots/page.tsx             # Redirect sang /qa
+```
 
 ## Kiểm tra chất lượng
 
@@ -34,42 +64,5 @@ Mở [http://localhost:3000](http://localhost:3000). Nếu backend FastAPI chưa
 pnpm lint
 pnpm typecheck
 pnpm build
-```
-
-## CI/CD & Docker
-
-- **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)): Chạy `pnpm lint`, `pnpm typecheck`, `pnpm build` (có cache pnpm & `.next/cache`), kiểm toán bảo mật `pnpm audit --prod --audit-level=high`, và kiểm tra build Docker standalone.
-- **CD** ([`.github/workflows/cd.yml`](.github/workflows/cd.yml)):
-  - Build và đẩy image standalone lên GHCR (`ghcr.io/<owner>/<repo>`) theo `sha-<short>`, `latest` (trên `main`), và semver tag `v*`.
-  - Hỗ trợ deploy Vercel preview/production khi bật biến `vars.VERCEL_DEPLOY_ENABLED=true` và cấu hình `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`.
-- **Dependabot** ([`.github/dependabot.yml`](.github/dependabot.yml)): Cập nhật định kỳ hàng tuần cho `npm` (`pnpm`), `docker`, và `github-actions`.
-
-Chạy thử image standalone cục bộ:
-
-```powershell
-docker build -t uglyfruit-web-fe:local `
-  --build-arg NEXT_PUBLIC_API_ORIGIN=http://localhost:8000 `
-  --build-arg NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1 .
-docker run --rm -p 3000:3000 uglyfruit-web-fe:local
-```
-
-> Lưu ý: `next.config.ts` chỉ bật `output: "standalone"` khi `NEXT_OUTPUT=standalone` để tương thích cả Vercel lẫn Docker VPS.
-
-## Cấu trúc thư mục
-
-```text
-src/
-├── app/
-│   ├── (ops)/           # Nhóm route bàn điều hành + SSR HydrationBoundary
-│   ├── globals.css      # Token Tailwind CSS v4 & quy chuẩn truy cập
-│   ├── layout.tsx       # Font tiếng Việt (Be Vietnam Pro, Source Sans 3, JetBrains Mono)
-│   └── providers.tsx    # QueryClient, OpsUIStore, Tooltip, Sonner Toaster
-├── components/
-│   ├── ops-shell.tsx    # Sidebar thu gọn, topbar kiểm tra API & chuyển vai trò
-│   └── ui/              # Primitives nguyên bản từ shadcn/ui
-├── features/
-│   ├── health/          # GET /health/ready
-│   └── lots/            # Schema Zod, API client, Demo fallback, Hooks & UI components
-├── lib/                 # env, query-client, api-client (RFC 7807), format vi-VN
-└── store/               # Zustand v5 SSR-safe store factory & Provider
+pnpm audit --prod --audit-level=high
 ```

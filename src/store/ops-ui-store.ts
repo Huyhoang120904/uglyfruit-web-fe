@@ -1,34 +1,5 @@
 import { createStore } from "zustand/vanilla";
 
-export type UserRole =
-  | "grower"
-  | "qa_reviewer"
-  | "dispatcher"
-  | "buyer"
-  | "gate_receiver"
-  | "driver_token"
-  | "admin";
-
-export const ROLE_LABELS: Record<UserRole, string> = {
-  grower: "Nhà vườn / HTX",
-  qa_reviewer: "Kiểm định QA",
-  dispatcher: "Điều phối vận tải",
-  buyer: "Nhà máy thu mua",
-  gate_receiver: "Cổng nhận hàng",
-  driver_token: "Tài xế (Token)",
-  admin: "Quản trị hệ thống",
-};
-
-export const ALL_USER_ROLES: UserRole[] = [
-  "dispatcher",
-  "qa_reviewer",
-  "grower",
-  "buyer",
-  "gate_receiver",
-  "driver_token",
-  "admin",
-];
-
 export type MatrixPreset = "all" | "puree_ready" | "urgent";
 
 export interface LotFilters {
@@ -40,20 +11,20 @@ export interface LotFilters {
 
 export interface OpsUIState {
   sidebarCollapsed: boolean;
-  activeRolePreview: UserRole;
   selectedLotId: string | null;
   lotFilters: LotFilters;
   createDialogOpen: boolean;
+  reserveLotId: string | null;
 }
 
 export interface OpsUIActions {
   setSidebarCollapsed: (collapsed: boolean) => void;
   toggleSidebar: () => void;
-  setActiveRolePreview: (role: UserRole) => void;
   setSelectedLotId: (lotId: string | null) => void;
   setLotFilters: (partial: Partial<LotFilters>) => void;
   resetLotFilters: () => void;
   setCreateDialogOpen: (open: boolean) => void;
+  setReserveLotId: (lotId: string | null) => void;
 }
 
 export type OpsUIStore = OpsUIState & OpsUIActions;
@@ -67,10 +38,10 @@ export const defaultLotFilters: LotFilters = {
 
 export const defaultOpsUIState: OpsUIState = {
   sidebarCollapsed: false,
-  activeRolePreview: "qa_reviewer",
   selectedLotId: null,
   lotFilters: defaultLotFilters,
   createDialogOpen: false,
+  reserveLotId: null,
 };
 
 export function createOpsUIStore(initState: Partial<OpsUIState> = {}) {
@@ -84,7 +55,6 @@ export function createOpsUIStore(initState: Partial<OpsUIState> = {}) {
     setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
     toggleSidebar: () =>
       set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
-    setActiveRolePreview: (activeRolePreview) => set({ activeRolePreview }),
     setSelectedLotId: (selectedLotId) => set({ selectedLotId }),
     setLotFilters: (partial) =>
       set((state) => ({
@@ -95,5 +65,6 @@ export function createOpsUIStore(initState: Partial<OpsUIState> = {}) {
       })),
     resetLotFilters: () => set({ lotFilters: defaultLotFilters }),
     setCreateDialogOpen: (createDialogOpen) => set({ createDialogOpen }),
+    setReserveLotId: (reserveLotId) => set({ reserveLotId }),
   }));
 }

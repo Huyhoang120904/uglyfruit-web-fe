@@ -13,6 +13,18 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
   ]),
+  // Upstream vendored Animate UI primitives use patterns flagged by React Compiler lint rules
+  {
+    files: [
+      "src/components/animate-ui/**/*.{ts,tsx}",
+      "src/hooks/use-auto-height.tsx",
+      "src/hooks/use-controlled-state.tsx",
+    ],
+    rules: {
+      "react-hooks/static-components": "off",
+      "react-hooks/set-state-in-effect": "off",
+    },
+  },
 ]);
 
 export default eslintConfig;

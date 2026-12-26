@@ -1,0 +1,245 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { FilePlus2, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  draftCardFormSchema,
+  type DraftCardFormValues,
+} from "@/app/(portal)/qa/_schemas";
+import { useCreateQADraftCard } from "@/app/(portal)/qa/_queries";
+
+export function CreateDraftCardForm({
+  lotId,
+  cratesTotal,
+  onCreated,
+}: {
+  lotId: string;
+  cratesTotal: number;
+  onCreated?: () => void;
+}) {
+  const draftMutation = useCreateQADraftCard();
+  const minCrates = Math.max(3, Math.ceil(0.1 * cratesTotal));
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<DraftCardFormValues>({
+    resolver: zodResolver(draftCardFormSchema),
+    mode: "onBlur",
+    defaultValues: {
+      crates_sampled: minCrates,
+      fruits_inspected: 60,
+      brix: 13.8,
+      firmness: 5.5,
+      defect_rate_pct: 14.0,
+      color_stage: "Vàng xanh đều",
+      notes: "",
+    },
+  });
+
+  async function onSubmit(values: DraftCardFormValues) {
+    const lowPower =
+      values.fruits_inspected < 48 || values.crates_sampled < minCrates;
+
+    try {
+      await draftMutation.mutateAsync({
+        lotId,
+        payload: {
+          crates_sampled: values.crates_sampled,
+          fruits_inspected: values.fruits_inspected,
+          visual_assessment: {
+            source_type: "ai_vision",
+            defect_rate_pct: values.defect_rate_pct,
+            color_stage: values.color_stage,
+            notes: values.notes || null,
+          },
+          physical_measurements: [
+            {
+              metric: "Độ ngọt (°Brix)",
+              value: values.brix,
+              unit: "°Brix",
+              source_type: "instrument",
+              device_id: "ATAGO-PAL-1",
+              sample_count: values.fruits_inspected,
+            },
+            {
+              metric: "Độ cứng thịt quả",
+              value: values.firmness,
+              unit: "kg/cm²",
+              source_type: "instrument",
+              device_id: "GY-4 Penetrometer",
+              sample_count: Math.min(20, values.fruits_inspected),
+            },
+          ],
+          factory_spec_evaluation: [
+            {
+              line: "Puree",
+              status: lowPower
+                ? "awaiting_measurement"
+                : values.brix >= 12.5
+                  ? "eligible"
+                  : "ineligible",
+              reason: lowPower
+                ? "Thiếu mẫu kiểm định Wilson n ≥ 48."
+                : values.brix >= 12.5
+                  ? "Đạt chuẩn độ ngọt Puree ≥ 12.5 °Brix."
+                  : "Dưới Brix chuẩn Puree.",
+            },
+            {
+              line: "Nước ép",
+              status: lowPower
+                ? "awaiting_measurement"
+                : values.brix >= 12.0
+                  ? "eligible"
+                  : "ineligible",
+              reason: lowPower
+                ? "Thiếu mẫu kiểm định."
+                : values.brix >= 12.0
+                  ? "Đạt chuẩn dây chuyền Nước ép."
+                  : "Dưới Brix chuẩn Nước ép.",
+            },
+            {
+              line: "Sấy dẻo",
+              status: lowPower
+                ? "ineligible"
+                : values.brix >= 13.5 && values.firmness >= 5.0
+                  ? "eligible"
+                  : "ineligible",
+              reason: lowPower
+                ? "Thiếu mẫu kiểm định."
+                : values.brix >= 13.5 && values.firmness >= 5.0
+                  ? "Đạt chuẩn độ ngọt & độ cứng Sấy dẻo."
+                  : "Chưa đạt độ ngọt hoặc độ cứng sấy dẻo.",
+            },
+          ],
+        },
+      });
+      onCreated?.();
+    } catch {
+      // Lỗi đã hiển thị qua toast
+    }
+  }
+
+  return (
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      noValidate
+      className="space-y-3 rounded-lg border border-border bg-surface-subtle p-4"
+    >
+      <p className="font-heading text-sm font-bold text-heading">
+        Lập phiên bản phiếu nháp mới (append-only)
+      </p>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-1">
+          <Label htmlFor="draft-crates" className="text-xs">
+            Số sọt lấy mẫu (gợi ý ≥ {minCrates})
+          </Label>
+          <Input
+            id="draft-crates"
+            type="number"
+            className="min-h-10 bg-card font-mono tabular-nums"
+            {...register("crates_sampled", { valueAsNumber: true })}
+          />
+          {errors.crates_sampled ? (
+            <p className="text-[11px] text-destructive">
+              {errors.crates_sampled.message}
+            </p>
+          ) : null}
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="draft-fruits" className="text-xs">
+            Số quả kiểm (chuẩn ≥ 48)
+          </Label>
+          <Input
+            id="draft-fruits"
+            type="number"
+            className="min-h-10 bg-card font-mono tabular-nums"
+            {...register("fruits_inspected", { valueAsNumber: true })}
+          />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="draft-brix" className="text-xs">
+            Độ ngọt (°Brix)
+          </Label>
+          <Input
+            id="draft-brix"
+            type="number"
+            step="0.1"
+            className="min-h-10 bg-card font-mono tabular-nums"
+            {...register("brix", { valueAsNumber: true })}
+          />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="draft-firmness" className="text-xs">
+            Độ cứng (kg/cm²)
+          </Label>
+          <Input
+            id="draft-firmness"
+            type="number"
+            step="0.1"
+            className="min-h-10 bg-card font-mono tabular-nums"
+            {...register("firmness", { valueAsNumber: true })}
+          />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="draft-defect" className="text-xs">
+            Tỷ lệ lỗi vỏ (%)
+          </Label>
+          <Input
+            id="draft-defect"
+            type="number"
+            step="0.1"
+            className="min-h-10 bg-card font-mono tabular-nums"
+            {...register("defect_rate_pct", { valueAsNumber: true })}
+          />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="draft-color" className="text-xs">
+            Màu sắc cảm quan
+          </Label>
+          <Input
+            id="draft-color"
+            className="min-h-10 bg-card text-sm"
+            {...register("color_stage")}
+          />
+        </div>
+      </div>
+
+      <div className="space-y-1">
+        <Label htmlFor="draft-notes" className="text-xs">
+          Ghi chú QA
+        </Label>
+        <Input
+          id="draft-notes"
+          placeholder="Nhận định bổ sung khi lấy mẫu…"
+          className="min-h-10 bg-card text-sm"
+          {...register("notes")}
+        />
+      </div>
+
+      <Button
+        type="submit"
+        disabled={draftMutation.isPending}
+        className="min-h-10 w-full gap-2 bg-heading text-xs font-bold text-white hover:bg-sidebar-card"
+      >
+        {draftMutation.isPending ? (
+          <>
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            <span>Đang tạo phiếu nháp…</span>
+          </>
+        ) : (
+          <>
+            <FilePlus2 className="size-4" aria-hidden="true" />
+            <span>Tạo phiếu nháp mới</span>
+          </>
+        )}
+      </Button>
+    </form>
+  );
+}

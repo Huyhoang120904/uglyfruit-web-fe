@@ -1,0 +1,484 @@
+"use client";
+
+import { useState } from "react";
+import {
+  AlertTriangle,
+  Fingerprint,
+  FlaskConical,
+  Loader2,
+  MapPin,
+  Scale,
+  ShieldCheck,
+} from "lucide-react";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/animate-ui/components/radix/sheet";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/animate-ui/components/radix/tabs";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  GradingCardStatusBadge,
+  LotStatusBadge,
+  SourceTypeBadge,
+  SpecStatusBadge,
+} from "@/components/status-badges";
+import {
+  formatDateTimeVi,
+  formatDateVi,
+  formatKg,
+  formatShortHash,
+} from "@/lib/format";
+import { canRoleGradeOrSign } from "@/lib/roles";
+import { useCurrentUser } from "@/app/(auth)/_queries";
+import {
+  CULTIVAR_LABELS,
+  type GradingCardRead,
+} from "@/app/(portal)/qa/_schemas";
+import {
+  useQALotDetail,
+  useSignQAGradingCard,
+} from "@/app/(portal)/qa/_queries";
+import { CreateDraftCardForm } from "@/app/(portal)/qa/_components/create-draft-card-form";
+
+function CardPanel({
+  card,
+  cratesTotal,
+  lotId,
+  canSign,
+  defaultReviewer,
+}: {
+  card: GradingCardRead;
+  cratesTotal: number;
+  lotId: string;
+  canSign: boolean;
+  defaultReviewer: string;
+}) {
+  const [reviewerName, setReviewerName] = useState(defaultReviewer);
+  const [reviewerError, setReviewerError] = useState<string | null>(null);
+  const signMutation = useSignQAGradingCard();
+
+  const minCratesRequired = Math.max(3, Math.ceil(0.1 * cratesTotal));
+  const sampleRatio = Math.min(100, Math.round((card.fruits_inspected / 48) * 100));
+
+  function validateReviewerName(value: string): boolean {
+    if (value.trim().length < 2) {
+      setReviewerError("Vui lòng nhập họ tên QA ký xác nhận (tối thiểu 2 ký tự).");
+      return false;
+    }
+    setReviewerError(null);
+    return true;
+  }
+
+  async function handleSign() {
+    if (!validateReviewerName(reviewerName)) return;
+    try {
+      await signMutation.mutateAsync({
+        lotId,
+        revision: card.revision,
+        reviewerName: reviewerName.trim(),
+      });
+    } catch {
+      // Lỗi đã hiển thị qua toast
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <GradingCardStatusBadge status={card.status} revision={card.revision} />
+        <span className="font-mono text-xs text-muted-foreground tabular-nums">
+          Cập nhật {formatDateTimeVi(card.created_at)}
+        </span>
+      </div>
+
+      <section
+        aria-label="Cỡ mẫu kiểm định"
+        className="space-y-2 rounded-lg border border-border bg-surface-subtle p-3.5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm font-semibold text-heading">
+            Độ tin cậy lấy mẫu (Wilson n ≥ 48)
+          </span>
+          <span className="font-mono text-xs font-bold tabular-nums">
+            n={card.fruits_inspected}/60 quả · {card.crates_sampled}/{minCratesRequired} sọt
+          </span>
+        </div>
+        <div className="h-2 w-full overflow-hidden rounded-full bg-border-subtle">
+          <div
+            className={
+              card.low_sample_power
+                ? "h-full rounded-full bg-status-err-bar transition-all"
+                : "h-full rounded-full bg-status-ok transition-all"
+            }
+            style={{ width: `${sampleRatio}%` }}
+          />
+        </div>
+        {card.low_sample_power ? (
+          <p className="flex items-start gap-1.5 text-xs font-medium text-status-err">
+            <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+            <span>Cỡ mẫu thấp hơn ngưỡng khuyến nghị.</span>
+          </p>
+        ) : (
+          <p className="flex items-start gap-1.5 text-xs font-medium text-status-ok">
+            <ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+            <span>Đạt lực thống kê lấy mẫu cho phân loại công nghiệp.</span>
+          </p>
+        )}
+      </section>
+
+      {card.visual_assessment ? (() => {
+        const defectPct =
+          card.visual_assessment.surface_defect_pct ??
+          card.visual_assessment.defect_rate_pct;
+        const colorLabel =
+          card.visual_assessment.color_index ??
+          card.visual_assessment.color_stage;
+        const noteText =
+          card.visual_assessment.summary ?? card.visual_assessment.notes;
+
+        return (
+          <section aria-label="Đánh giá ngoại quan" className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-heading">Đánh giá ngoại quan</h3>
+              <SourceTypeBadge
+                sourceType={card.visual_assessment.source_type ?? "ai_vision"}
+              />
+            </div>
+            <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border p-3 text-sm">
+              <div>
+                <dt className="text-xs text-muted-foreground">Tỷ lệ lỗi vỏ</dt>
+                <dd className="font-mono font-bold tabular-nums">
+                  {defectPct !== null && defectPct !== undefined
+                    ? `${defectPct.toLocaleString("vi-VN")}%`
+                    : "Chưa có"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Phân hạng lô</dt>
+                <dd className="font-semibold">
+                  {card.visual_assessment.uniformity_grade ?? "Đang đánh giá"}
+                </dd>
+              </div>
+              <div className="col-span-2">
+                <dt className="text-xs text-muted-foreground">Màu sắc &amp; nhận định</dt>
+                <dd className="mt-0.5 text-foreground">
+                  {colorLabel ? `${colorLabel}. ` : ""}
+                  {noteText ?? "Không có ghi chú thêm."}
+                </dd>
+              </div>
+            </dl>
+          </section>
+        );
+      })() : null}
+
+      <section aria-label="Đo lường vật lý" className="space-y-2">
+        <div className="flex items-center gap-1.5">
+          <FlaskConical className="size-4 text-muted-foreground" aria-hidden="true" />
+          <h3 className="text-sm font-bold text-heading">
+            Đo lường vật lý (°Brix &amp; độ cứng)
+          </h3>
+        </div>
+        {card.physical_measurements.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-border p-3 text-xs text-muted-foreground">
+            Chưa có phép đo thiết bị nào.
+          </p>
+        ) : (
+          <ul className="divide-y divide-border-subtle rounded-lg border border-border">
+            {card.physical_measurements.map((item, idx) => (
+              <li
+                key={`${item.metric}-${idx}`}
+                className="flex items-start justify-between gap-3 p-3"
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium">{item.metric}</span>
+                    <SourceTypeBadge sourceType={item.source_type ?? "instrument"} />
+                  </div>
+                  {item.device_id ? (
+                    <p className="font-mono text-[11px] text-muted-foreground">
+                      {item.device_id}
+                    </p>
+                  ) : null}
+                </div>
+                <span className="shrink-0 font-mono text-sm font-bold tabular-nums">
+                  {item.value.toLocaleString("vi-VN")} {item.unit}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-label="Tương thích xưởng" className="space-y-2">
+        <h3 className="text-sm font-bold text-heading">
+          Tương thích tiêu chuẩn nhà máy
+        </h3>
+        <ul className="space-y-2">
+          {card.factory_spec_evaluation.map((spec, idx) => (
+            <li
+              key={spec.factory_code ?? `${spec.line}-${idx}`}
+              className="space-y-1 rounded-lg border border-border p-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-heading">
+                  {spec.factory_name ?? `Dây chuyền ${spec.line}`}
+                </p>
+                <SpecStatusBadge status={spec.status} />
+              </div>
+              {spec.reason ? (
+                <p className="text-xs text-muted-foreground">{spec.reason}</p>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <Separator />
+
+      {card.status === "draft" ? (
+        <section aria-label="Ký xác nhận phiếu" className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="qa-reviewer-name">Người kiểm định QA ký số</Label>
+            <Input
+              id="qa-reviewer-name"
+              value={reviewerName}
+              onChange={(e) => {
+                setReviewerName(e.target.value);
+                if (reviewerError) setReviewerError(null);
+              }}
+              onBlur={() => validateReviewerName(reviewerName)}
+              disabled={!canSign}
+              className="min-h-11"
+              aria-invalid={Boolean(reviewerError)}
+              aria-describedby={reviewerError ? "qa-reviewer-err" : undefined}
+            />
+            {reviewerError ? (
+              <p id="qa-reviewer-err" role="alert" className="text-xs text-destructive">
+                {reviewerError}
+              </p>
+            ) : null}
+          </div>
+          <Button
+            onClick={() => void handleSign()}
+            disabled={!canSign || signMutation.isPending}
+            className="min-h-11 w-full gap-2 bg-primary font-bold text-primary-foreground hover:bg-primary-hover"
+          >
+            {signMutation.isPending ? (
+              <>
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                <span>Đang niêm phong SHA-256…</span>
+              </>
+            ) : (
+              <>
+                <ShieldCheck className="size-4" aria-hidden="true" />
+                <span>
+                  {canSign
+                    ? `Ký xác nhận phiếu r${card.revision}`
+                    : "Cần quyền qa_reviewer / admin để ký"}
+                </span>
+              </>
+            )}
+          </Button>
+        </section>
+      ) : (
+        <section className="space-y-1 rounded-lg border border-border bg-surface-subtle p-3">
+          <p className="flex items-center gap-1.5 text-xs font-bold text-heading">
+            <Fingerprint className="size-4 text-status-ok" aria-hidden="true" />
+            <span>Niêm phong toàn vẹn SHA-256 (bất biến)</span>
+          </p>
+          <p className="break-all font-mono text-xs text-foreground">
+            {card.card_sha256 ?? "Chưa có mã băm"}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Ký bởi <strong>{card.reviewer_name ?? "—"}</strong> lúc{" "}
+            {formatDateTimeVi(card.signed_at)}
+          </p>
+        </section>
+      )}
+    </div>
+  );
+}
+
+export function QALotSheet({
+  lotId,
+  onClose,
+}: {
+  lotId: string | null;
+  onClose: () => void;
+}) {
+  const [showDraftForm, setShowDraftForm] = useState(false);
+  const { data: user } = useCurrentUser();
+  const detailQuery = useQALotDetail(lotId);
+  const lot = detailQuery.data;
+  const canGrade = canRoleGradeOrSign(user?.role);
+
+  const revisions =
+    lot?.grading_cards && lot.grading_cards.length > 0
+      ? lot.grading_cards
+      : lot?.latest_grading_card
+        ? [lot.latest_grading_card]
+        : [];
+
+  return (
+    <Sheet
+      open={Boolean(lotId)}
+      onOpenChange={(open) => {
+        if (!open) {
+          setShowDraftForm(false);
+          onClose();
+        }
+      }}
+    >
+      <SheetContent className="w-full overflow-y-auto bg-card p-6 sm:max-w-xl">
+        <SheetHeader className="p-0 pb-4">
+          <div className="flex flex-wrap items-center gap-2 pr-6">
+            <SheetTitle className="font-mono text-lg font-bold text-heading">
+              {lot ? lot.lot_code : "Đang tải chi tiết lô…"}
+            </SheetTitle>
+            {lot ? <LotStatusBadge status={lot.status} /> : null}
+          </div>
+          <SheetDescription>
+            {lot
+              ? `${CULTIVAR_LABELS[lot.cultivar]} · ${lot.farm_name}, ${lot.province}`
+              : "Phiếu phân loại số và lịch sử niêm phong SHA-256."}
+          </SheetDescription>
+        </SheetHeader>
+
+        {detailQuery.isLoading ? (
+          <div className="space-y-4 py-2">
+            <Skeleton className="h-20 w-full" />
+            <Skeleton className="h-32 w-full" />
+          </div>
+        ) : detailQuery.isError ? (
+          <div
+            role="alert"
+            className="rounded-lg border border-status-err-border bg-status-err-bg p-4 text-sm text-status-err"
+          >
+            Không thể tải chi tiết lô.
+          </div>
+        ) : lot ? (
+          <div className="space-y-5">
+            <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-surface-subtle p-3.5 text-sm sm:grid-cols-3">
+              <div>
+                <dt className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <Scale className="size-3.5" aria-hidden="true" />
+                  Khai báo
+                </dt>
+                <dd className="mt-0.5 font-mono font-bold tabular-nums">
+                  {formatKg(lot.declared_weight_kg)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Còn khả dụng</dt>
+                <dd className="mt-0.5 font-mono font-bold text-status-ok tabular-nums">
+                  {formatKg(lot.available_weight_kg)}
+                </dd>
+              </div>
+              <div>
+                <dt className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <MapPin className="size-3.5" aria-hidden="true" />
+                  Thu hoạch
+                </dt>
+                <dd className="mt-0.5 font-mono tabular-nums">
+                  {formatDateVi(lot.harvest_date)}
+                </dd>
+              </div>
+              <div className="col-span-2 sm:col-span-3">
+                <dt className="text-xs text-muted-foreground">QR ULID</dt>
+                <dd className="mt-0.5 flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+                  <span>{lot.public_ulid}</span>
+                  {lot.latest_grading_card?.card_sha256 ? (
+                    <span className="text-muted-foreground">
+                      SHA: {formatShortHash(lot.latest_grading_card.card_sha256)}
+                    </span>
+                  ) : null}
+                </dd>
+              </div>
+            </dl>
+
+            {canGrade ? (
+              <div className="flex justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setShowDraftForm((prev) => !prev)}
+                  className="min-h-10 rounded-md text-xs font-bold text-heading"
+                >
+                  {showDraftForm
+                    ? "Đóng biểu mẫu phiếu nháp"
+                    : "+ Lập phiếu nháp mới"}
+                </Button>
+              </div>
+            ) : null}
+
+            {showDraftForm && canGrade ? (
+              <CreateDraftCardForm
+                lotId={lot.id}
+                cratesTotal={lot.crates_total}
+                onCreated={() => setShowDraftForm(false)}
+              />
+            ) : null}
+
+            {revisions.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+                Chưa có Phiếu phân loại số nào cho lô này.
+              </p>
+            ) : revisions.length === 1 && revisions[0] ? (
+              <CardPanel
+                card={revisions[0]}
+                cratesTotal={lot.crates_total}
+                lotId={lot.id}
+                canSign={canGrade}
+                defaultReviewer={user?.full_name ?? "Nguyễn Minh QA"}
+              />
+            ) : (
+              <Tabs defaultValue={`rev-${revisions[0]?.revision ?? 1}`}>
+                <TabsList className="w-fit rounded-md border border-border bg-surface-subtle p-1">
+                  {revisions.map((rev) => (
+                    <TabsTrigger
+                      key={rev.id}
+                      value={`rev-${rev.revision}`}
+                      className="min-h-9 rounded-sm px-3 font-mono text-xs font-bold data-[state=active]:bg-sidebar data-[state=active]:text-white"
+                    >
+                      r{rev.revision}
+                      {rev.status === "superseded" ? " (cũ)" : ""}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+                {revisions.map((rev) => (
+                  <TabsContent
+                    key={rev.id}
+                    value={`rev-${rev.revision}`}
+                    initial={false}
+                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                    className="pt-4"
+                  >
+                    <CardPanel
+                      card={rev}
+                      cratesTotal={lot.crates_total}
+                      lotId={lot.id}
+                      canSign={canGrade}
+                      defaultReviewer={user?.full_name ?? "Nguyễn Minh QA"}
+                    />
+                  </TabsContent>
+                ))}
+              </Tabs>
+            )}
+          </div>
+        ) : null}
+      </SheetContent>
+    </Sheet>
+  );
+}
