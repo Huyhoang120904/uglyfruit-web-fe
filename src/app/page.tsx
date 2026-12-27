@@ -1,51 +1,56 @@
-import { Suspense } from "react";
-import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
-import { connection } from "next/server";
-import { getQueryClient } from "@/lib/query-client";
-import { fetchLandingSnapshot } from "@/app/_api";
-import { landingKeys } from "@/app/_schemas";
-import { LandingHeader } from "@/app/_components/landing-header";
-import { HeroSection } from "@/app/_components/hero-section";
-import { PortalShowcase } from "@/app/_components/portal-showcase";
-import { GradingMechanism } from "@/app/_components/grading-mechanism";
-import { LandingFooter } from "@/app/_components/landing-footer";
-import { Skeleton } from "@/components/ui/skeleton";
+import type { Metadata } from "next";
+import { CookieNotice } from "./_components/cookie-notice";
+import { FloatingActions } from "./_components/floating-actions";
+import { Source_Serif_4 } from "next/font/google";
+import { LandingFrame } from "./_components/landing-frame";
+import { Participants, Traceability, Questions } from "./_components/participants";
+import { LandingHeader } from "./_components/landing-header";
+import { MangoIntro } from "./_components/mango-intro";
+import { MangoStory, JoinNetwork } from "./_components/mango-story";
+import { LandingFooter } from "./_components/landing-footer";
+import "./landing.css";
 
-async function PrefetchedHero() {
-  await connection();
-  const queryClient = getQueryClient();
-  await queryClient.prefetchQuery({
-    queryKey: landingKeys.snapshot(),
-    queryFn: fetchLandingSnapshot,
-  });
+const editorial = Source_Serif_4({ subsets: ["latin", "vietnamese"], weight: ["500"], style: ["normal", "italic"], variable: "--font-editorial" });
 
-  return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
-      <HeroSection />
-    </HydrationBoundary>
-  );
-}
+const title = "UglyFruit Supply | Ghép chuyến xoài về nhà máy";
+const description = "Các vựa cùng tuyến thuê chung xe chở xoài về xưởng. Mỗi vựa biết trước giờ lấy hàng và số tiền mình cần trả.";
+const site = process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL
+  : undefined);
+const socialImage = {
+  url: "/uglyfruit-harvest-v4.jpg",
+  width: 1200,
+  height: 630,
+  alt: "UglyFruit Supply — Ghép chuyến xoài về xưởng. Nhiều vựa, một chuyến xe.",
+};
+
+export const metadata: Metadata = {
+  ...(site && { metadataBase: new URL(site), alternates: { canonical: "/" } }),
+  title: { absolute: title },
+  description,
+  icons: { icon: "/mango-logo.svg" },
+  openGraph: {
+    type: "website", locale: "vi_VN", siteName: "UglyFruit Supply",
+    title, description, url: site, images: [socialImage],
+  },
+  twitter: { card: "summary_large_image", title, description, images: [socialImage] },
+};
 
 export default function HomePage() {
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <LandingFrame className={editorial.variable}>
       <LandingHeader />
-      <main id="main-content" tabIndex={-1} className="flex-1">
-        <Suspense
-          fallback={
-            <div className="border-b border-border bg-card py-16">
-              <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <Skeleton className="h-72 w-full rounded-lg" />
-              </div>
-            </div>
-          }
-        >
-          <PrefetchedHero />
-        </Suspense>
-        <PortalShowcase />
-        <GradingMechanism />
+      <main id="main-content" tabIndex={-1}>
+        <MangoIntro />
+        <Participants />
+        <MangoStory />
+        <Traceability />
+        <Questions />
+        <JoinNetwork />
       </main>
       <LandingFooter />
-    </div>
+      <FloatingActions />
+      <CookieNotice />
+    </LandingFrame>
   );
 }

@@ -1,11 +1,14 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 export function BrandMark({
   className,
   size = "md",
+  loading = "eager",
 }: {
   className?: string;
   size?: "sm" | "md" | "lg";
+  loading?: "eager" | "lazy";
 }) {
   const sizeClass =
     size === "sm"
@@ -15,15 +18,13 @@ export function BrandMark({
         : "size-[34px] text-sm";
 
   return (
-    <span
-      className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-md bg-primary font-heading font-extrabold tracking-tight text-white",
-        sizeClass,
-        className,
-      )}
-      aria-hidden="true"
-    >
-      UF
-    </span>
+    <Image
+      src="/mango-logo.svg"
+      width={44}
+      height={44}
+      alt=""
+      loading={loading}
+      className={cn("shrink-0", sizeClass, className)}
+    />
   );
 }
