@@ -39,7 +39,15 @@ function todayIsoDate() {
   return `${y}-${m}-${d}`;
 }
 
-export function GrowerCreateLotDialog({ disabled = false }: { disabled?: boolean }) {
+export function GrowerCreateLotDialog({
+  disabled = false,
+  defaultFarmName = "",
+  defaultProvince = "",
+}: {
+  disabled?: boolean;
+  defaultFarmName?: string;
+  defaultProvince?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [draftId, setDraftId] = useState("");
   const createMutation = useCreateGrowerLot();
@@ -49,8 +57,6 @@ export function GrowerCreateLotDialog({ disabled = false }: { disabled?: boolean
     control,
     handleSubmit,
     reset,
-    getValues,
-    setValue,
     formState: { errors },
   } = useForm<CreateLotFormValues>({
     resolver: zodResolver(createLotFormSchema),
@@ -58,11 +64,9 @@ export function GrowerCreateLotDialog({ disabled = false }: { disabled?: boolean
     reValidateMode: "onChange",
     defaultValues: {
       cultivar: "xoai_keo",
-      farm_name: "",
-      province: "Đồng Nai",
+      farm_name: defaultFarmName,
+      province: defaultProvince,
       harvest_date: "",
-      declared_weight_kg: 500,
-      crates_total: 25,
       notes: "",
     },
   });
@@ -71,9 +75,15 @@ export function GrowerCreateLotDialog({ disabled = false }: { disabled?: boolean
     setOpen(nextOpen);
     if (nextOpen) {
       setDraftId(crypto.randomUUID());
-      if (!getValues("harvest_date")) {
-        setValue("harvest_date", todayIsoDate());
-      }
+      reset({
+        cultivar: "xoai_keo",
+        farm_name: defaultFarmName,
+        province: defaultProvince,
+        harvest_date: todayIsoDate(),
+        declared_weight_kg: undefined as unknown as number,
+        crates_total: undefined as unknown as number,
+        notes: "",
+      });
     }
   }
 
@@ -86,11 +96,11 @@ export function GrowerCreateLotDialog({ disabled = false }: { disabled?: boolean
       });
       reset({
         cultivar: "xoai_keo",
-        farm_name: "",
-        province: "Đồng Nai",
+        farm_name: defaultFarmName,
+        province: defaultProvince,
         harvest_date: todayIsoDate(),
-        declared_weight_kg: 500,
-        crates_total: 25,
+        declared_weight_kg: undefined as unknown as number,
+        crates_total: undefined as unknown as number,
         notes: "",
       });
       setDraftId(crypto.randomUUID());
@@ -117,8 +127,9 @@ export function GrowerCreateLotDialog({ disabled = false }: { disabled?: boolean
             Khai báo lô xoài thu hoạch
           </DialogTitle>
           <DialogDescription>
-            Khóa <span className="font-mono text-xs text-heading">draft_id</span>{" "}
-            đảm bảo gửi lại an toàn khi mạng yếu, không bao giờ tạo lô trùng.
+            Lưu trực tiếp vào PostgreSQL theo đúng tổ chức của bạn. Khóa{" "}
+            <span className="font-mono text-xs text-heading">draft_id</span>{" "}
+            chống tạo trùng khi mạng yếu.
           </DialogDescription>
         </DialogHeader>
 
@@ -172,10 +183,10 @@ export function GrowerCreateLotDialog({ disabled = false }: { disabled?: boolean
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="grower-farm">Nhà vườn / Hợp tác xã</Label>
+              <Label htmlFor="grower-farm">Nhà vườn / HTX / Điểm gom</Label>
               <Input
                 id="grower-farm"
-                placeholder="HTX Xoài Sạch Xuân Lộc"
+                placeholder="Nhập tên nhà vườn hoặc HTX"
                 className="min-h-11"
                 aria-invalid={Boolean(errors.farm_name)}
                 aria-describedby={
@@ -194,7 +205,7 @@ export function GrowerCreateLotDialog({ disabled = false }: { disabled?: boolean
               <Label htmlFor="grower-province">Tỉnh / vùng trồng</Label>
               <Input
                 id="grower-province"
-                placeholder="Đồng Nai"
+                placeholder="Nhập tỉnh / thành phố"
                 className="min-h-11"
                 aria-invalid={Boolean(errors.province)}
                 aria-describedby={
@@ -217,6 +228,7 @@ export function GrowerCreateLotDialog({ disabled = false }: { disabled?: boolean
                 id="grower-weight"
                 type="number"
                 inputMode="decimal"
+                placeholder="Nhập số kg thực tế"
                 className="min-h-11 font-mono tabular-nums"
                 aria-invalid={Boolean(errors.declared_weight_kg)}
                 aria-describedby={
@@ -237,6 +249,7 @@ export function GrowerCreateLotDialog({ disabled = false }: { disabled?: boolean
                 id="grower-crates"
                 type="number"
                 inputMode="numeric"
+                placeholder="Nhập số sọt thực tế"
                 className="min-h-11 font-mono tabular-nums"
                 aria-invalid={Boolean(errors.crates_total)}
                 aria-describedby={

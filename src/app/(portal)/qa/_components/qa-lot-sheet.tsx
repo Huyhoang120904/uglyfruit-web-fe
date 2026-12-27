@@ -253,6 +253,7 @@ function CardPanel({
             <Label htmlFor="qa-reviewer-name">Người kiểm định QA ký số</Label>
             <Input
               id="qa-reviewer-name"
+              placeholder="Nhập họ tên KCS ký xác nhận"
               value={reviewerName}
               onChange={(e) => {
                 setReviewerName(e.target.value);
@@ -286,7 +287,7 @@ function CardPanel({
                 <span>
                   {canSign
                     ? `Ký xác nhận phiếu r${card.revision}`
-                    : "Cần quyền qa_reviewer / admin để ký"}
+                    : "Cần quyền factory_kcs / admin để ký"}
                 </span>
               </>
             )}
@@ -441,7 +442,7 @@ export function QALotSheet({
                 cratesTotal={lot.crates_total}
                 lotId={lot.id}
                 canSign={canGrade}
-                defaultReviewer={user?.full_name ?? "Nguyễn Minh QA"}
+                defaultReviewer={user?.full_name ?? ""}
               />
             ) : (
               <Tabs defaultValue={`rev-${revisions[0]?.revision ?? 1}`}>
@@ -470,7 +471,7 @@ export function QALotSheet({
                       cratesTotal={lot.crates_total}
                       lotId={lot.id}
                       canSign={canGrade}
-                      defaultReviewer={user?.full_name ?? "Nguyễn Minh QA"}
+                      defaultReviewer={user?.full_name ?? ""}
                     />
                   </TabsContent>
                 ))}

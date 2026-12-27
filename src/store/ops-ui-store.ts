@@ -1,6 +1,6 @@
 import { createStore } from "zustand/vanilla";
 
-export type MatrixPreset = "all" | "puree_ready" | "urgent";
+export type MatrixPreset = "all" | "awaiting_qa" | "puree_ready" | "signed";
 
 export interface LotFilters {
   status: string;

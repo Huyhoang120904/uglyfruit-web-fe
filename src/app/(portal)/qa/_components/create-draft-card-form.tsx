@@ -33,12 +33,9 @@ export function CreateDraftCardForm({
     mode: "onBlur",
     reValidateMode: "onChange",
     defaultValues: {
-      crates_sampled: minCrates,
-      fruits_inspected: 60,
-      brix: 13.8,
-      firmness: 5.5,
-      defect_rate_pct: 14.0,
-      color_stage: "Vàng xanh đều",
+      color_stage: "",
+      brix_device_id: "",
+      firmness_device_id: "",
       notes: "",
     },
   });
@@ -54,7 +51,7 @@ export function CreateDraftCardForm({
           crates_sampled: values.crates_sampled,
           fruits_inspected: values.fruits_inspected,
           visual_assessment: {
-            source_type: "ai_vision",
+            source_type: "qa",
             defect_rate_pct: values.defect_rate_pct,
             color_stage: values.color_stage,
             notes: values.notes || null,
@@ -65,7 +62,7 @@ export function CreateDraftCardForm({
               value: values.brix,
               unit: "°Brix",
               source_type: "instrument",
-              device_id: "ATAGO-PAL-1",
+              device_id: values.brix_device_id?.trim() || null,
               sample_count: values.fruits_inspected,
             },
             {
@@ -73,7 +70,7 @@ export function CreateDraftCardForm({
               value: values.firmness,
               unit: "kg/cm²",
               source_type: "instrument",
-              device_id: "GY-4 Penetrometer",
+              device_id: values.firmness_device_id?.trim() || null,
               sample_count: Math.min(20, values.fruits_inspected),
             },
           ],
@@ -144,6 +141,7 @@ export function CreateDraftCardForm({
           <Input
             id="draft-crates"
             type="number"
+            placeholder={`≥ ${minCrates}`}
             className="min-h-10 bg-card font-mono tabular-nums"
             aria-invalid={Boolean(errors.crates_sampled)}
             aria-describedby={
@@ -169,6 +167,7 @@ export function CreateDraftCardForm({
           <Input
             id="draft-fruits"
             type="number"
+            placeholder="≥ 48"
             className="min-h-10 bg-card font-mono tabular-nums"
             aria-invalid={Boolean(errors.fruits_inspected)}
             aria-describedby={
@@ -195,6 +194,7 @@ export function CreateDraftCardForm({
             id="draft-brix"
             type="number"
             step="0.1"
+            placeholder="VD: 13.5"
             className="min-h-10 bg-card font-mono tabular-nums"
             aria-invalid={Boolean(errors.brix)}
             aria-describedby={errors.brix ? "draft-brix-err" : undefined}
@@ -219,6 +219,7 @@ export function CreateDraftCardForm({
             id="draft-firmness"
             type="number"
             step="0.1"
+            placeholder="VD: 4.5"
             className="min-h-10 bg-card font-mono tabular-nums"
             aria-invalid={Boolean(errors.firmness)}
             aria-describedby={
@@ -245,6 +246,7 @@ export function CreateDraftCardForm({
             id="draft-defect"
             type="number"
             step="0.1"
+            placeholder="VD: 12"
             className="min-h-10 bg-card font-mono tabular-nums"
             aria-invalid={Boolean(errors.defect_rate_pct)}
             aria-describedby={
@@ -269,6 +271,7 @@ export function CreateDraftCardForm({
           </Label>
           <Input
             id="draft-color"
+            placeholder="VD: Vàng xanh đều"
             className="min-h-10 bg-card text-sm"
             aria-invalid={Boolean(errors.color_stage)}
             aria-describedby={
@@ -285,6 +288,29 @@ export function CreateDraftCardForm({
               {errors.color_stage.message}
             </p>
           ) : null}
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="draft-brix-device" className="text-xs">
+            Mã khúc xạ kế (tùy chọn)
+          </Label>
+          <Input
+            id="draft-brix-device"
+            placeholder="Nhập mã thiết bị thực tế"
+            className="min-h-10 bg-card font-mono text-xs"
+            {...register("brix_device_id")}
+          />
+        </div>
+
+        <div className="space-y-1">
+          <Label htmlFor="draft-firmness-device" className="text-xs">
+            Mã máy đo độ cứng (tùy chọn)
+          </Label>
+          <Input
+            id="draft-firmness-device"
+            placeholder="Nhập mã thiết bị thực tế"
+            className="min-h-10 bg-card font-mono text-xs"
+            {...register("firmness_device_id")}
+          />
         </div>
       </div>
 

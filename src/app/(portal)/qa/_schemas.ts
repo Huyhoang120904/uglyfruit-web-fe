@@ -35,6 +35,8 @@ export const draftCardFormSchema = z.object({
     .min(0)
     .max(100),
   color_stage: z.string().trim().min(2, "Vui lòng mô tả màu sắc vỏ quả."),
+  brix_device_id: z.string().trim().max(80).optional(),
+  firmness_device_id: z.string().trim().max(80).optional(),
   notes: z.string().trim().max(280).optional(),
 });
 

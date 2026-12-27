@@ -49,7 +49,7 @@ export function ReserveLotDialog({
   useEffect(() => {
     if (lot) {
       reset({
-        weight_kg: Math.min(200, Math.max(1, lot.available_weight_kg)),
+        weight_kg: lot.available_weight_kg,
       });
     }
   }, [lot, reset]);

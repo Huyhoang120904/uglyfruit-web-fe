@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Building2,
   ChevronDown,
   ClipboardCheck,
   Factory,
@@ -13,7 +14,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Sprout,
-  ThermometerSnowflake,
 } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,7 @@ import {
 import { useCurrentUser, useLogout } from "@/app/(auth)/_queries";
 import {
   ROLE_LABELS,
+  canRoleAccessPath,
   canRoleCreateLot,
   canRoleGradeOrSign,
   canRoleReserveLot,
@@ -50,16 +51,16 @@ const PORTAL_NAV = [
     Icon: Sprout,
   },
   {
-    href: "/factory",
-    label: "Nhà máy chế biến",
-    sub: "Soi spec & giữ chỗ kg",
-    Icon: Factory,
+    href: "/qa",
+    label: "Kiểm định QC/QA",
+    sub: "Lập phiếu & ký SHA-256",
+    Icon: ClipboardCheck,
   },
   {
-    href: "/qa",
-    label: "Kiểm định QA/QC",
-    sub: "Ma trận 3 xưởng & ký số",
-    Icon: ClipboardCheck,
+    href: "/factory",
+    label: "Nhà máy chế biến",
+    sub: "Tiếp nhận & giữ chỗ lô",
+    Icon: Factory,
   },
 ];
 
@@ -74,6 +75,9 @@ function PortalSidebarContent({
   const router = useRouter();
   const { data: user } = useCurrentUser();
   const logoutMutation = useLogout();
+  const visibleNav = PORTAL_NAV.filter((item) =>
+    user ? canRoleAccessPath(user.role, item.href) : true,
+  );
 
   async function handleLogout() {
     try {
@@ -101,17 +105,17 @@ function PortalSidebarContent({
           {!collapsed ? (
             <div className="min-w-0">
               <p className="truncate font-heading text-base font-extrabold leading-tight text-white">
-                UglyFruit QC
+                UglyFruit Supply
               </p>
               <p className="truncate text-[11px] font-medium text-sidebar-muted">
-                Chuỗi Lạnh &amp; 3 Xưởng
+                HTX · QC/QA · Nhà máy
               </p>
             </div>
           ) : null}
         </Link>
 
         <nav aria-label="Điều hướng cổng vận hành" className="mt-4 space-y-1">
-          {PORTAL_NAV.map((item) => {
+          {visibleNav.map((item) => {
             const active =
               pathname === item.href || pathname.startsWith(`${item.href}/`);
             const Icon = item.Icon;
@@ -151,27 +155,49 @@ function PortalSidebarContent({
           })}
 
           <Link
+            href="/onboarding?mode=edit"
+            onClick={onNavigate}
+            title={collapsed ? "Hồ sơ tổ chức" : undefined}
+            className={cn(
+              "mt-2 flex min-h-10 items-center gap-2.5 rounded-md border border-sidebar-border px-3 text-xs font-semibold text-sidebar-foreground transition-colors hover:bg-sidebar-card hover:text-white",
+              collapsed ? "justify-center px-0" : "",
+            )}
+          >
+            <Building2 className="size-4 shrink-0" aria-hidden="true" />
+            {!collapsed ? <span>Hồ sơ tổ chức</span> : null}
+          </Link>
+
+          <Link
             href="/"
             onClick={onNavigate}
             title={collapsed ? "Trang chủ" : undefined}
             className={cn(
-              "mt-3 flex min-h-10 items-center gap-2.5 rounded-md border border-sidebar-border px-3 text-xs font-semibold text-sidebar-muted transition-colors hover:bg-sidebar-card hover:text-white",
+              "flex min-h-10 items-center gap-2.5 rounded-md border border-sidebar-border px-3 text-xs font-semibold text-sidebar-muted transition-colors hover:bg-sidebar-card hover:text-white",
               collapsed ? "justify-center px-0" : "",
             )}
           >
             <Home className="size-4 shrink-0" aria-hidden="true" />
-            {!collapsed ? <span>Trang chủ giới thiệu</span> : null}
+            {!collapsed ? <span>Trang chủ</span> : null}
           </Link>
         </nav>
       </div>
 
       {!collapsed ? (
         <div className="space-y-3 border-t border-sidebar-border pt-3.5">
-          <div className="rounded-md border border-sidebar-border bg-sidebar-card p-2.5 font-mono text-[11px] leading-relaxed text-[#E0F2FE] tabular-nums">
-            <p className="font-semibold text-white">KHO MÁT XUÂN LỘC</p>
-            <p>11,5°C · 88% RH · ≤ 36H</p>
-            <p>Đồng Nai · Tiền Giang</p>
-          </div>
+          {user?.primary_org ? (
+            <div className="rounded-md border border-sidebar-border bg-sidebar-card p-2.5 text-[11px] leading-relaxed text-[#E0F2FE]">
+              <p className="truncate font-bold text-white">
+                {user.primary_org.name}
+              </p>
+              <p className="font-mono text-[10px] text-sidebar-muted">
+                {user.primary_org.org_code} ·{" "}
+                {user.primary_org.is_verified ? "Đã xác minh" : "Chờ xác minh"}
+              </p>
+              <p className="truncate text-[10px] text-sidebar-foreground/80">
+                {user.primary_org.province}
+              </p>
+            </div>
+          ) : null}
 
           {user ? (
             <div className="space-y-2 rounded-md border border-sidebar-border bg-sidebar-card/70 p-2.5">
@@ -211,21 +237,21 @@ export function PortalShell({ children }: { children: ReactNode }) {
   const logoutMutation = useLogout();
 
   const heading = pathname.startsWith("/grower")
-    ? "Cổng Nhà vườn / HTX"
-    : pathname.startsWith("/factory")
-      ? "Cổng Nhà máy chế biến"
-      : "Ma Trận Tương Thích Xưởng & Cửa Sổ Độ Tươi";
+    ? "Cổng HTX / Nhà vườn"
+    : pathname.startsWith("/qa")
+      ? "Cổng Kiểm định QC/QA"
+      : "Cổng Nhà máy chế biến";
 
   const roleHint = pathname.startsWith("/grower")
     ? user && !canRoleCreateLot(user.role)
-      ? "Chế độ xem (cần quyền grower / qa / admin để tạo lô)"
+      ? "Chế độ xem (cần quyền grower / admin để khai báo lô)"
       : null
-    : pathname.startsWith("/factory")
-      ? user && !canRoleReserveLot(user.role)
-        ? "Chế độ xem (cần quyền buyer / dispatcher / admin để giữ chỗ kg)"
+    : pathname.startsWith("/qa")
+      ? user && !canRoleGradeOrSign(user.role)
+        ? "Chế độ xem (cần quyền factory_kcs / admin để lập & ký phiếu)"
         : null
-      : user && !canRoleGradeOrSign(user.role)
-        ? "Chế độ xem (cần quyền qa_reviewer / admin để lập & ký phiếu)"
+      : pathname.startsWith("/factory") && user && !canRoleReserveLot(user.role)
+        ? "Chế độ xem (cần quyền factory_buyer / admin để giữ chỗ)"
         : null;
 
   async function handleLogout() {
@@ -268,7 +294,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
               </SheetTrigger>
               <SheetContent side="left" className="w-64 border-0 p-0">
                 <SheetHeader className="sr-only">
-                  <SheetTitle>Menu UglyFruit QC</SheetTitle>
+                  <SheetTitle>Menu UglyFruit Supply</SheetTitle>
                 </SheetHeader>
                 <PortalSidebarContent
                   collapsed={false}
@@ -298,10 +324,12 @@ export function PortalShell({ children }: { children: ReactNode }) {
             </h1>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            <div className="hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-md border border-accent-border bg-accent-soft px-2.5 font-mono text-[11px] font-bold text-accent-ink tabular-nums md:inline-flex">
-              <ThermometerSnowflake className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>11,5°C · ≤ 36h</span>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <div className="hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-md border border-accent-border bg-accent-soft px-2.5 font-mono text-[11px] font-bold text-accent-ink md:inline-flex">
+              <Building2 className="size-3.5 shrink-0" aria-hidden="true" />
+              <span className="max-w-44 truncate">
+                {user?.primary_org?.name ?? "Chưa gắn tổ chức"}
+              </span>
             </div>
 
             {user ? (
@@ -328,22 +356,26 @@ export function PortalShell({ children }: { children: ReactNode }) {
                     </span>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
+                  {PORTAL_NAV.filter((item) =>
+                    canRoleAccessPath(user.role, item.href),
+                  ).map((item) => {
+                    const Icon = item.Icon;
+                    return (
+                      <DropdownMenuItem key={item.href} asChild>
+                        <Link href={item.href} className="cursor-pointer">
+                          <Icon className="mr-2 size-4" aria-hidden="true" />
+                          {item.label}
+                        </Link>
+                      </DropdownMenuItem>
+                    );
+                  })}
                   <DropdownMenuItem asChild>
-                    <Link href="/grower" className="cursor-pointer">
-                      <Sprout className="mr-2 size-4" aria-hidden="true" />
-                      Cổng Nhà vườn / HTX
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/factory" className="cursor-pointer">
-                      <Factory className="mr-2 size-4" aria-hidden="true" />
-                      Cổng Nhà máy chế biến
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/qa" className="cursor-pointer">
-                      <ClipboardCheck className="mr-2 size-4" aria-hidden="true" />
-                      Cổng Kiểm định QA/QC
+                    <Link
+                      href="/onboarding?mode=edit"
+                      className="cursor-pointer"
+                    >
+                      <Building2 className="mr-2 size-4" aria-hidden="true" />
+                      Hồ sơ tổ chức
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
