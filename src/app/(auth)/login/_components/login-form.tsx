@@ -9,7 +9,7 @@ import { Eye, EyeOff, Loader2, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { DEMO_ACCOUNTS, defaultPortalForRole, ROLE_LABELS } from "@/lib/roles";
+import { canRoleAccessPath, defaultPortalForRole } from "@/lib/roles";
 import { loginFormSchema, type LoginFormValues } from "@/app/(auth)/_schemas";
 import { useLogin } from "@/app/(auth)/_queries";
 
@@ -25,7 +25,6 @@ export function LoginForm() {
   const {
     register,
     handleSubmit,
-    setValue,
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginFormSchema),
@@ -37,16 +36,19 @@ export function LoginForm() {
     },
   });
 
-  function fillDemo(email: string, password: string) {
-    setValue("email", email, { shouldValidate: true, shouldDirty: true });
-    setValue("password", password, { shouldValidate: true, shouldDirty: true });
-  }
-
   async function onSubmit(values: LoginFormValues) {
     try {
       const user = await loginMutation.mutateAsync(values);
+      if (!user.onboarding_completed) {
+        router.replace("/onboarding");
+        router.refresh();
+        return;
+      }
       const safeNext =
-        nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
+        nextParam &&
+        nextParam.startsWith("/") &&
+        !nextParam.startsWith("//") &&
+        canRoleAccessPath(user.role, nextParam)
           ? nextParam
           : defaultPortalForRole(user.role);
       router.replace(safeNext);
@@ -60,11 +62,11 @@ export function LoginForm() {
     <div className="w-full max-w-md space-y-6 rounded-lg border border-border bg-card p-6 sm:p-8">
       <div className="space-y-1.5">
         <h1 className="font-heading text-2xl font-extrabold tracking-[-0.02em] text-heading">
-          Đăng nhập bàn điều hành
+          Đăng nhập
         </h1>
         <p className="text-sm text-muted-foreground">
-          Sử dụng tài khoản UglyFruit hoặc chọn nhanh tài khoản thí điểm bên
-          dưới.
+          Đăng nhập bằng email và mật khẩu tài khoản HTX, Kiểm định QC/QA hoặc
+          Nhà máy.
         </p>
       </div>
 
@@ -75,7 +77,7 @@ export function LoginForm() {
             id="login-email"
             type="email"
             autoComplete="email"
-            placeholder="ten@uglyfruit.vn"
+            placeholder="ten@donvi.vn"
             className="min-h-11 rounded-md"
             aria-invalid={Boolean(errors.email)}
             aria-describedby={errors.email ? "login-email-error" : undefined}
@@ -150,43 +152,13 @@ export function LoginForm() {
         </Button>
       </form>
 
-      <div className="space-y-2.5 border-t border-border-subtle pt-4">
-        <p className="text-xs font-semibold text-muted-foreground">
-          Điền nhanh tài khoản demo (mật khẩu:{" "}
-          <span className="font-mono font-bold text-heading">
-            UglyFruit@2027
-          </span>
-          )
-        </p>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {DEMO_ACCOUNTS.map((acc) => (
-            <button
-              key={acc.email}
-              type="button"
-              onClick={() => fillDemo(acc.email, acc.password)}
-              className="flex flex-col items-start rounded-md border border-border bg-surface-subtle px-3 py-2 text-left transition-colors hover:border-primary hover:bg-accent-soft"
-            >
-              <span className="text-xs font-bold text-heading">
-                {ROLE_LABELS[acc.role]}
-              </span>
-              <span className="font-mono text-[11px] text-muted-foreground">
-                {acc.email}
-              </span>
-              <span className="mt-0.5 text-[11px] text-accent-ink">
-                {acc.hint}
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
-
       <p className="text-center text-sm text-muted-foreground">
         Chưa có tài khoản?{" "}
         <Link
           href="/register"
           className="font-bold text-primary hover:text-primary-hover hover:underline"
         >
-          Đăng ký ngay
+          Đăng ký tài khoản HTX / Nhà máy
         </Link>
       </p>
     </div>

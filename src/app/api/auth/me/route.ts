@@ -5,6 +5,7 @@ import {
   clearAuthCookies,
   REFRESH_COOKIE,
   setAuthCookies,
+  setRoleAndOnboardingCookies,
   type TokenCookiePayload,
 } from "@/lib/auth-cookies";
 import { env } from "@/lib/env";
@@ -36,8 +37,13 @@ export async function GET(request: Request) {
     if (accessToken) {
       const meRes = await fetchMe(accessToken);
       if (meRes.ok) {
-        const user = await meRes.json();
-        return NextResponse.json({ user });
+        const user = (await meRes.json()) as {
+          role?: string;
+          onboarding_completed?: boolean;
+        };
+        const response = NextResponse.json({ user });
+        setRoleAndOnboardingCookies(response, user, request);
+        return response;
       }
       if (meRes.status !== 401 || !refreshToken) {
         const res = NextResponse.json(
@@ -86,12 +92,19 @@ export async function GET(request: Request) {
     if (!user) {
       const meRetry = await fetchMe(refreshData.access_token);
       if (meRetry.ok) {
-        user = await meRetry.json();
+        user = (await meRetry.json()) as Record<string, unknown>;
       }
     }
 
     const response = NextResponse.json({ user });
     setAuthCookies(response, refreshData, request);
+    if (user && typeof user === "object") {
+      setRoleAndOnboardingCookies(
+        response,
+        user as { role?: string; onboarding_completed?: boolean },
+        request,
+      );
+    }
     return response;
   } catch {
     return NextResponse.json(

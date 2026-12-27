@@ -51,8 +51,8 @@ export function useRegister() {
     mutationFn: (payload: RegisterFormValues) => registerRequest(payload),
     onSuccess: (user) => {
       queryClient.setQueryData(authKeys.me(), user);
-      toast.success("Đăng ký tài khoản thành công", {
-        description: `Đã đăng nhập với tên ${user.full_name}.`,
+      toast.success("Tạo tài khoản thành công", {
+        description: `Tiếp tục hoàn thiện hồ sơ đơn vị cho ${user.full_name}.`,
       });
     },
     onError: (error) => {

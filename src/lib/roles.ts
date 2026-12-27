@@ -1,28 +1,23 @@
-export type UserRole =
-  | "grower"
-  | "qa_reviewer"
-  | "dispatcher"
-  | "buyer"
-  | "gate_receiver"
-  | "driver_token"
-  | "admin";
+export type UserRole = "grower" | "factory_buyer" | "factory_kcs" | "admin";
+
+export const PUBLIC_SIGNUP_ROLES: readonly ("grower" | "factory_buyer")[] = [
+  "grower",
+  "factory_buyer",
+];
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   grower: "Nhà vườn / HTX",
-  qa_reviewer: "Kiểm định QA/QC",
-  dispatcher: "Điều phối vận tải",
-  buyer: "Nhà máy chế biến",
-  gate_receiver: "Cổng nhận hàng",
-  driver_token: "Tài xế (Token)",
-  admin: "Quản trị điều hành",
+  factory_buyer: "Nhà máy chế biến",
+  factory_kcs: "Kiểm định QC/QA",
+  admin: "Quản trị hệ thống",
 };
 
 export type PortalKey = "grower" | "factory" | "qa";
 
 export const PORTAL_LABELS: Record<PortalKey, string> = {
-  grower: "Cổng Nhà vườn",
-  factory: "Cổng Nhà máy",
-  qa: "Cổng QA/QC",
+  grower: "Cổng HTX / Nhà vườn",
+  factory: "Cổng Nhà máy chế biến",
+  qa: "Cổng Kiểm định QC/QA",
 };
 
 export const PORTAL_PATHS: Record<PortalKey, string> = {
@@ -34,86 +29,67 @@ export const PORTAL_PATHS: Record<PortalKey, string> = {
 export function isUserRole(value: string | undefined | null): value is UserRole {
   return (
     value === "grower" ||
-    value === "qa_reviewer" ||
-    value === "dispatcher" ||
-    value === "buyer" ||
-    value === "gate_receiver" ||
-    value === "driver_token" ||
+    value === "factory_buyer" ||
+    value === "factory_kcs" ||
     value === "admin"
   );
+}
+
+export function isPublicSignupRole(
+  value: string | undefined | null,
+): value is "grower" | "factory_buyer" {
+  return value === "grower" || value === "factory_buyer";
 }
 
 export function defaultPortalForRole(role: string | undefined | null): string {
   switch (role) {
     case "grower":
       return "/grower";
-    case "buyer":
-    case "gate_receiver":
+    case "factory_buyer":
       return "/factory";
-    case "qa_reviewer":
-    case "dispatcher":
+    case "factory_kcs":
     case "admin":
       return "/qa";
     default:
-      return "/qa";
+      return "/login";
+  }
+}
+
+export function canRoleAccessPath(
+  role: string | undefined | null,
+  pathname: string,
+): boolean {
+  if (!role || !isUserRole(role)) return false;
+
+  const matches = (prefix: string) =>
+    pathname === prefix || pathname.startsWith(`${prefix}/`);
+
+  if (matches("/onboarding")) {
+    return true;
+  }
+
+  switch (role) {
+    case "grower":
+      return matches("/grower");
+    case "factory_buyer":
+      return matches("/factory");
+    case "factory_kcs":
+      return matches("/qa");
+    case "admin":
+      return matches("/grower") || matches("/factory") || matches("/qa");
+    default:
+      return false;
   }
 }
 
 export function canRoleCreateLot(role: UserRole | undefined): boolean {
-  return (
-    role === "grower" ||
-    role === "qa_reviewer" ||
-    role === "dispatcher" ||
-    role === "admin"
-  );
+  return role === "grower" || role === "admin";
 }
 
 export function canRoleReserveLot(role: UserRole | undefined): boolean {
-  return role === "buyer" || role === "dispatcher" || role === "admin";
+  return role === "factory_buyer" || role === "admin";
 }
 
 export function canRoleGradeOrSign(role: UserRole | undefined): boolean {
-  return role === "qa_reviewer" || role === "admin";
+  return role === "factory_kcs" || role === "admin";
 }
-
-export const DEMO_ACCOUNTS: Array<{
-  email: string;
-  password: string;
-  role: UserRole;
-  name: string;
-  portalPath: string;
-  hint: string;
-}> = [
-  {
-    email: "grower@uglyfruit.vn",
-    password: "UglyFruit@2027",
-    role: "grower",
-    name: "HTX Xoài Sạch Xuân Lộc",
-    portalPath: "/grower",
-    hint: "Tạo lô & theo dõi QA",
-  },
-  {
-    email: "factory@uglyfruit.vn",
-    password: "UglyFruit@2027",
-    role: "buyer",
-    name: "Nhà Máy Puree Sài Gòn",
-    portalPath: "/factory",
-    hint: "Soi spec & giữ chỗ kg",
-  },
-  {
-    email: "qa@uglyfruit.vn",
-    password: "UglyFruit@2027",
-    role: "qa_reviewer",
-    name: "Nguyễn Minh QA",
-    portalPath: "/qa",
-    hint: "Lập & ký SHA-256",
-  },
-  {
-    email: "admin@uglyfruit.vn",
-    password: "UglyFruit@2027",
-    role: "admin",
-    name: "Điều Hành UglyFruit",
-    portalPath: "/qa",
-    hint: "Toàn quyền 3 portal",
-  },
-];

@@ -1,12 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
   ACCESS_COOKIE,
+  ONBOARDING_COOKIE,
   REFRESH_COOKIE,
   ROLE_COOKIE,
 } from "@/lib/auth-cookies";
-import { defaultPortalForRole } from "@/lib/roles";
+import { canRoleAccessPath, defaultPortalForRole } from "@/lib/roles";
 
-const PROTECTED_PREFIXES = ["/grower", "/factory", "/qa"];
+const PROTECTED_PREFIXES = ["/grower", "/factory", "/qa", "/onboarding"];
+const PORTAL_PREFIXES = ["/grower", "/factory", "/qa"];
 const AUTH_PAGES = ["/login", "/register"];
 
 export function proxy(request: NextRequest) {
@@ -14,6 +16,7 @@ export function proxy(request: NextRequest) {
   const accessToken = request.cookies.get(ACCESS_COOKIE)?.value;
   const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
   const role = request.cookies.get(ROLE_COOKIE)?.value;
+  const onboardingDone = request.cookies.get(ONBOARDING_COOKIE)?.value;
   const hasSession = Boolean(accessToken || refreshToken);
 
   const isProtected = PROTECTED_PREFIXES.some(
@@ -30,9 +33,31 @@ export function proxy(request: NextRequest) {
     (authPath) => pathname === authPath || pathname.startsWith(`${authPath}/`),
   );
 
-  if (isAuthPage && hasSession && role) {
-    const target = defaultPortalForRole(role);
-    return NextResponse.redirect(new URL(target, request.url));
+  if (isAuthPage && hasSession) {
+    if (onboardingDone === "0") {
+      return NextResponse.redirect(new URL("/onboarding", request.url));
+    }
+    if (role) {
+      const target = defaultPortalForRole(role);
+      if (target !== "/login") {
+        return NextResponse.redirect(new URL(target, request.url));
+      }
+    }
+  }
+
+  const isPortalPage = PORTAL_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+
+  if (isPortalPage && hasSession) {
+    if (onboardingDone === "0") {
+      return NextResponse.redirect(new URL("/onboarding", request.url));
+    }
+    if (role && !canRoleAccessPath(role, pathname)) {
+      return NextResponse.redirect(
+        new URL(defaultPortalForRole(role), request.url),
+      );
+    }
   }
 
   return NextResponse.next();
@@ -43,6 +68,7 @@ export const config = {
     "/grower/:path*",
     "/factory/:path*",
     "/qa/:path*",
+    "/onboarding/:path*",
     "/login",
     "/register",
   ],

@@ -1,48 +1,63 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ShieldCheck, ThermometerSnowflake } from "lucide-react";
+import { ShieldCheck, Sprout, ClipboardCheck } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="grid min-h-screen grid-cols-1 bg-background lg:grid-cols-12">
-      <aside className="hidden flex-col justify-between bg-sidebar p-10 text-sidebar-foreground lg:col-span-5 lg:flex">
-        <Link href="/" className="flex items-center gap-3">
+      <aside className="hidden flex-col justify-between bg-sidebar p-12 text-sidebar-foreground lg:col-span-5 lg:flex">
+        <Link
+          href="/"
+          className="flex items-center gap-3 text-xl font-extrabold text-white"
+        >
           <BrandMark size="lg" />
-          <div>
-            <p className="font-heading text-lg font-extrabold leading-tight text-white">
-              UglyFruit Supply
-            </p>
-            <p className="text-xs font-medium text-sidebar-muted">
-              Cold-Chain Wholesale QC Console
-            </p>
-          </div>
+          <span>UglyFruit Supply</span>
         </Link>
 
-        <div className="space-y-5">
-          <h2 className="font-heading text-3xl font-extrabold leading-tight tracking-[-0.02em] text-white">
-            Một tài khoản, đúng quyền cho từng khâu thu mua &amp; kiểm định
+        <div className="space-y-6">
+          <h2 className="font-heading text-4xl leading-tight font-extrabold text-white">
+            HTX, QC/QA &amp;
+            <br />
+            <span className="text-sidebar-muted">Nhà máy chế biến.</span>
           </h2>
-          <p className="max-w-[44ch] text-sm leading-relaxed text-sidebar-foreground/85">
-            Phiên đăng nhập được bảo vệ bằng cặp token JWT xoay vòng (HttpOnly
-            cookie qua cổng BFF Next.js), ngăn hoàn toàn việc lộ token trên
-            trình duyệt.
+          <p className="max-w-sm text-base leading-relaxed text-sidebar-foreground/90">
+            Cổng vận hành trực tiếp cho HTX khai báo lô xoài, bộ phận kiểm định
+            QC/QA lập phiếu &amp; ký số SHA-256 và nhà máy chế biến tiếp nhận,
+            giữ chỗ khối lượng theo dữ liệu thực tế.
           </p>
-          <div className="space-y-2.5 rounded-lg border border-sidebar-border bg-sidebar-card p-4 font-mono text-xs text-[#E0F2FE]">
-            <p className="flex items-center gap-2 font-bold text-white">
-              <ShieldCheck className="size-4 text-sidebar-muted" aria-hidden="true" />
-              <span>Phân quyền 3 cổng vận hành</span>
-            </p>
-            <p>grower → Cổng Nhà vườn / HTX</p>
-            <p>buyer → Cổng Nhà máy (giữ chỗ kg)</p>
-            <p>qa_reviewer / admin → Cổng QA/QC (ký SHA-256)</p>
-          </div>
+
+          <ul className="space-y-3 border-t border-sidebar-border pt-6 text-sm text-sidebar-foreground/90">
+            <li className="flex items-start gap-2.5">
+              <Sprout
+                className="mt-0.5 size-4 shrink-0 text-sidebar-muted"
+                aria-hidden="true"
+              />
+              <span>HTX &amp; nhà vườn khai báo lô xoài và điểm gom chuẩn hóa</span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <ClipboardCheck
+                className="mt-0.5 size-4 shrink-0 text-sidebar-muted"
+                aria-hidden="true"
+              />
+              <span>QC/QA lập phiếu phân loại append-only và ký niêm phong SHA-256</span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <ShieldCheck
+                className="mt-0.5 size-4 shrink-0 text-sidebar-muted"
+                aria-hidden="true"
+              />
+              <span>Nhà máy chế biến theo dõi, lọc lô thực tế và giữ chỗ khối lượng</span>
+            </li>
+          </ul>
         </div>
 
-        <p className="flex items-center gap-2 font-mono text-xs text-sidebar-muted">
-          <ThermometerSnowflake className="size-4" aria-hidden="true" />
-          <span>Kho mát Xuân Lộc · 11,5°C · ≤ 36h</span>
-        </p>
+        <Link
+          href="/"
+          className="text-sm font-medium text-sidebar-muted hover:text-white hover:underline"
+        >
+          ← Quay lại trang chủ
+        </Link>
       </aside>
 
       <main
@@ -56,6 +71,12 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             <span className="font-heading text-base font-extrabold text-heading">
               UglyFruit Supply
             </span>
+          </Link>
+          <Link
+            href="/"
+            className="text-xs font-semibold text-primary hover:underline"
+          >
+            Trang chủ
           </Link>
         </div>
         {children}

@@ -2,21 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm } from "react-hook-form";
-import { Eye, EyeOff, Loader2, UserPlus } from "lucide-react";
+import { useForm, useWatch } from "react-hook-form";
+import { Eye, EyeOff, Info, Loader2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { defaultPortalForRole } from "@/lib/roles";
+import { roles } from "@/app/_components/registration-links";
 import {
   registerFormSchema,
   type RegisterFormValues,
@@ -24,7 +17,40 @@ import {
 } from "@/app/(auth)/_schemas";
 import { useRegister } from "@/app/(auth)/_queries";
 
+function parseInitialRole(param: string | null): RegisterRole {
+  if (param === "factory_buyer" || param === "buyer") return "factory_buyer";
+  return "grower";
+}
+
+function passwordStrength(value: string): {
+  label: string;
+  barClass: string;
+  widthClass: string;
+} {
+  if (!value) return { label: "", barClass: "bg-border", widthClass: "w-0" };
+  let score = 0;
+  if (value.length >= 8) score += 1;
+  if (value.length >= 12) score += 1;
+  if (/[A-Z]/.test(value) && /[a-z]/.test(value)) score += 1;
+  if (/\d/.test(value) || /[^A-Za-z0-9]/.test(value)) score += 1;
+  if (score <= 1) {
+    return { label: "Yếu", barClass: "bg-status-err-bar", widthClass: "w-1/4" };
+  }
+  if (score === 2) {
+    return { label: "Trung bình", barClass: "bg-status-warn", widthClass: "w-2/4" };
+  }
+  if (score === 3) {
+    return { label: "Khá mạnh", barClass: "bg-primary", widthClass: "w-3/4" };
+  }
+  return { label: "Mạnh", barClass: "bg-status-ok", widthClass: "w-full" };
+}
+
 export function RegisterForm() {
+  const initialRole = parseInitialRole(useSearchParams().get("role"));
+  return <RoleForm key={initialRole} initialRole={initialRole} />;
+}
+
+function RoleForm({ initialRole }: { initialRole: RegisterRole }) {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const registerMutation = useRegister();
@@ -40,16 +66,25 @@ export function RegisterForm() {
     reValidateMode: "onChange",
     defaultValues: {
       full_name: "",
+      phone: "",
       email: "",
       password: "",
-      role: "grower",
+      role: initialRole,
     },
   });
 
+  const selectedRole = useWatch({ control, name: "role" });
+  const watchedPassword = useWatch({ control, name: "password" }) ?? "";
+  const isFactoryBuyer = selectedRole === "factory_buyer";
+  const strength = passwordStrength(watchedPassword);
+
   async function onSubmit(values: RegisterFormValues) {
     try {
-      const user = await registerMutation.mutateAsync(values);
-      router.replace(defaultPortalForRole(user.role));
+      await registerMutation.mutateAsync({
+        ...values,
+        phone: values.phone?.trim() || undefined,
+      });
+      router.replace("/onboarding");
       router.refresh();
     } catch {
       // Lỗi đã hiển thị qua toast
@@ -57,24 +92,52 @@ export function RegisterForm() {
   }
 
   return (
-    <div className="w-full max-w-md space-y-6 rounded-lg border border-border bg-card p-6 sm:p-8">
+    <div className="w-full max-w-md space-y-5 rounded-lg border border-border bg-card p-6 sm:p-8">
       <div className="space-y-1.5">
+        <div className="inline-flex items-center rounded-sm border border-accent-border bg-accent-soft px-2 py-0.5 font-mono text-[11px] font-bold text-accent-ink">
+          Bước 1/2 · Tạo tài khoản
+        </div>
         <h1 className="font-heading text-2xl font-extrabold tracking-[-0.02em] text-heading">
-          Đăng ký tài khoản vận hành
+          Đăng ký đối tác UglyFruit
         </h1>
         <p className="text-sm text-muted-foreground">
-          Chọn đúng vai trò để hệ thống mở ngay cổng làm việc tương ứng sau khi
-          tạo tài khoản.
+          Sau khi tạo tài khoản, bạn sẽ khai báo hồ sơ tổ chức và điểm gom hoặc
+          nhà máy để bắt đầu vận hành.
         </p>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+        <fieldset className="grid grid-cols-2 gap-3">
+          <legend className="sr-only">Chọn vai trò tự đăng ký</legend>
+          {roles.map(({ value, label, Icon }) => (
+            <label key={value} className="cursor-pointer">
+              <input
+                type="radio"
+                value={value}
+                {...register("role")}
+                className="peer sr-only"
+              />
+              <span className="flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-md border border-border bg-surface-subtle px-2 py-3 text-center text-sm font-semibold text-heading transition-colors peer-checked:border-primary peer-checked:bg-accent-soft peer-checked:text-accent-ink peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+                <Icon className="size-5" aria-hidden="true" />
+                <span>{label}</span>
+                <span className="font-mono text-[10px] font-normal text-muted-foreground">
+                  {value === "grower" ? "grower" : "factory_buyer"}
+                </span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+
         <div className="space-y-1.5">
-          <Label htmlFor="reg-name">Họ tên / Tên hợp tác xã / Nhà máy</Label>
+          <Label htmlFor="reg-name">
+            {isFactoryBuyer
+              ? "Họ tên người phụ trách thu mua"
+              : "Họ tên chủ vựa / đại diện HTX"}
+          </Label>
           <Input
             id="reg-name"
             autoComplete="name"
-            placeholder="Ví dụ: HTX Xoài Cái Bè"
+            placeholder={isFactoryBuyer ? "VD: Phạm Thu Hà" : "VD: Nguyễn Văn Bảy"}
             className="min-h-11 rounded-md"
             aria-invalid={Boolean(errors.full_name)}
             aria-describedby={errors.full_name ? "reg-name-error" : undefined}
@@ -92,7 +155,33 @@ export function RegisterForm() {
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="reg-email">Email</Label>
+          <Label htmlFor="reg-phone">
+            Số điện thoại liên hệ{" "}
+            <span className="font-normal text-muted-foreground">(tùy chọn)</span>
+          </Label>
+          <Input
+            id="reg-phone"
+            type="tel"
+            autoComplete="tel"
+            placeholder="090x xxx xxx"
+            className="min-h-11 rounded-md font-mono tabular-nums"
+            aria-invalid={Boolean(errors.phone)}
+            aria-describedby={errors.phone ? "reg-phone-error" : undefined}
+            {...register("phone")}
+          />
+          {errors.phone ? (
+            <p
+              id="reg-phone-error"
+              role="alert"
+              className="text-xs font-medium text-destructive"
+            >
+              {errors.phone.message}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="reg-email">Email đăng nhập</Label>
           <Input
             id="reg-email"
             type="email"
@@ -112,35 +201,6 @@ export function RegisterForm() {
               {errors.email.message}
             </p>
           ) : null}
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="reg-role">Vai trò cổng vận hành</Label>
-          <Controller
-            control={control}
-            name="role"
-            render={({ field }) => (
-              <Select
-                value={field.value}
-                onValueChange={(value) => field.onChange(value as RegisterRole)}
-              >
-                <SelectTrigger id="reg-role" className="min-h-11 w-full rounded-md">
-                  <SelectValue placeholder="Chọn vai trò" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="grower">
-                    Nhà vườn / HTX (Tạo lô &amp; theo dõi QA)
-                  </SelectItem>
-                  <SelectItem value="buyer">
-                    Nhà máy chế biến (Soi spec &amp; giữ chỗ kg)
-                  </SelectItem>
-                  <SelectItem value="qa_reviewer">
-                    Kiểm định QA/QC (Lập phiếu &amp; ký SHA-256)
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            )}
-          />
         </div>
 
         <div className="space-y-1.5">
@@ -171,6 +231,18 @@ export function RegisterForm() {
               )}
             </button>
           </div>
+          {watchedPassword ? (
+            <div className="flex items-center gap-2 pt-0.5">
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-border-subtle">
+                <div
+                  className={`h-full transition-all ${strength.barClass} ${strength.widthClass}`}
+                />
+              </div>
+              <span className="font-mono text-[11px] font-semibold text-muted-foreground">
+                {strength.label}
+              </span>
+            </div>
+          ) : null}
           {errors.password ? (
             <p
               id="reg-password-error"
@@ -195,11 +267,20 @@ export function RegisterForm() {
           ) : (
             <>
               <UserPlus className="size-4" aria-hidden="true" />
-              <span>Tạo tài khoản &amp; đăng nhập</span>
+              <span>Tạo tài khoản &amp; tiếp tục thiết lập</span>
             </>
           )}
         </Button>
       </form>
+
+      <div className="flex items-start gap-2 rounded-md border border-border-subtle bg-surface-subtle p-3 text-xs leading-relaxed text-muted-foreground">
+        <Info className="mt-0.5 size-4 shrink-0 text-accent-ink" aria-hidden="true" />
+        <span>
+          Tài khoản <strong className="text-heading">Kiểm định QC/QA (factory_kcs)</strong>{" "}
+          và <strong className="text-heading">Quản trị viên</strong> do quản trị
+          hệ thống cấp trực tiếp để đảm bảo phân quyền theo đúng nhà máy.
+        </span>
+      </div>
 
       <p className="text-center text-sm text-muted-foreground">
         Đã có tài khoản?{" "}
