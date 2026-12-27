@@ -74,7 +74,7 @@ export function LotStatusBadge({
     <Badge
       variant="outline"
       className={cn(
-        "status-pill inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm px-2 py-0.5 text-[11px] font-bold",
+        "status-pill inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium",
         tone,
         className,
       )}
@@ -118,7 +118,7 @@ export function GradingCardStatusBadge({
     <Badge
       variant="outline"
       className={cn(
-        "status-pill inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm px-2 py-0.5 text-[11px] font-bold",
+        "status-pill inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium",
         tone,
       )}
     >
@@ -161,7 +161,7 @@ export function SpecStatusBadge({
     <Badge
       variant="outline"
       className={cn(
-        "status-pill inline-flex items-center gap-1 whitespace-nowrap rounded-sm px-2 py-1 text-[11px] font-bold leading-none",
+        "status-pill inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium leading-tight",
         tone,
       )}
     >
@@ -195,7 +195,7 @@ export function SourceTypeBadge({ sourceType }: { sourceType: SourceType }) {
     <Badge
       variant="outline"
       className={cn(
-        "status-pill inline-flex items-center gap-1 whitespace-nowrap rounded-sm px-2 py-0.5 text-[11px] font-bold",
+        "status-pill inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium",
         tone,
       )}
     >

@@ -1,55 +1,91 @@
-import { nativeFetch } from "@/lib/fetch-client";
 import {
-  authSessionSchema,
+  clearTokens,
+  getAccessToken,
+  getRefreshToken,
+  hasStoredSession,
+  setTokens,
+} from "@/lib/auth-tokens";
+import { fetchClient } from "@/lib/fetch-client";
+import {
+  tokenPairSchema,
+  userReadSchema,
   type LoginFormValues,
   type RegisterFormValues,
   type UserRead,
 } from "@/app/(auth)/_schemas";
 
 export async function loginRequest(payload: LoginFormValues): Promise<UserRead> {
-  const raw = await nativeFetch<unknown>("/api/auth/login", {
-    baseUrl: "",
-    method: "POST",
-    body: payload,
+  const raw = await fetchClient.post<unknown>("/auth/login", payload, {
+    skipAuth: true,
   });
-  const parsed = authSessionSchema.parse(raw);
-  if (!parsed.user) {
-    throw new Error("Không nhận được thông tin tài khoản từ máy chủ.");
+  const parsed = tokenPairSchema.parse(raw);
+  setTokens(parsed.access_token, parsed.refresh_token);
+
+  if (parsed.user) {
+    return parsed.user;
   }
-  return parsed.user;
+
+  const meRaw = await fetchClient.get<unknown>("/auth/me", {
+    cache: "no-store",
+    skipAuthRedirect: true,
+  });
+  return userReadSchema.parse(meRaw);
 }
 
 export async function registerRequest(
   payload: RegisterFormValues,
 ): Promise<UserRead> {
-  const raw = await nativeFetch<unknown>("/api/auth/register", {
-    baseUrl: "",
-    method: "POST",
-    body: payload,
-  });
-  const parsed = authSessionSchema.parse(raw);
-  if (!parsed.user) {
-    throw new Error("Đăng ký thành công nhưng chưa thể tải hồ sơ người dùng.");
+  const regRaw = await fetchClient.post<unknown>(
+    "/auth/register",
+    {
+      email: payload.email,
+      password: payload.password,
+      full_name: payload.full_name,
+      phone: payload.phone?.trim() || null,
+      role: payload.role,
+    },
+    { skipAuth: true },
+  );
+  const createdUser = userReadSchema.parse(regRaw);
+
+  try {
+    return await loginRequest({
+      email: payload.email,
+      password: payload.password,
+    });
+  } catch {
+    return createdUser;
   }
-  return parsed.user;
 }
 
 export async function logoutRequest(): Promise<void> {
-  await nativeFetch<unknown>("/api/auth/logout", {
-    baseUrl: "",
-    method: "POST",
-  });
+  const accessToken = getAccessToken();
+  const refreshToken = getRefreshToken();
+
+  try {
+    if (accessToken || refreshToken) {
+      await fetchClient.post<unknown>(
+        "/auth/logout",
+        { refresh_token: refreshToken },
+        { skipAuthRedirect: true },
+      );
+    }
+  } finally {
+    clearTokens();
+  }
 }
 
 export async function fetchCurrentUser(): Promise<UserRead | null> {
+  if (!hasStoredSession()) {
+    return null;
+  }
+
   try {
-    const raw = await nativeFetch<unknown>("/api/auth/me", {
-      baseUrl: "",
-      method: "GET",
+    const raw = await fetchClient.get<unknown>("/auth/me", {
       cache: "no-store",
+      skipAuthRedirect: true,
     });
-    const parsed = authSessionSchema.parse(raw);
-    return parsed.user;
+    return userReadSchema.parse(raw);
   } catch {
     return null;
   }

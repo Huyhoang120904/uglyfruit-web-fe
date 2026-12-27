@@ -22,6 +22,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CurrentLocationButton } from "@/components/location/current-location-button";
+import { VnAddressFields } from "@/components/location/vn-address-fields";
 import {
   Select,
   SelectContent,
@@ -88,11 +90,11 @@ export function ConsolidationWorkbench() {
   const [sourceMode, setSourceMode] = useState<SourceMode>("real_db");
   const [pickMode, setPickMode] = useState<MapPickMode>("none");
 
-  // Lựa chọn chế độ Dữ liệu thật (PostgreSQL)
+  // Lựa chọn chế độ Dữ liệu thực tế
   const [selectedFactoryId, setSelectedFactoryId] = useState<string | null>(null);
   const [selectedLotIds, setSelectedLotIds] = useState<string[] | null>(null);
 
-  // Dữ liệu chế độ Sandbox (không lưu vào DB thật)
+  // Dữ liệu chế độ mô phỏng (không lưu vào đơn thực tế)
   const [sandboxDestination, setSandboxDestination] =
     useState<ConsolidationDestination>(DEFAULT_CUSTOM_DESTINATION);
   const [sandboxLots, setSandboxLots] = useState<SandboxLotInput[]>([]);
@@ -269,9 +271,9 @@ export function ConsolidationWorkbench() {
     setIncludeCrateReturnFee(true);
     setPlanResult(null);
     setActiveTripCode(null);
-    toast.info("Đã nạp kịch bản 6 vựa Đồng Nai (bản fix §3)", {
+    toast.info("Đã nạp kịch bản mẫu 6 vựa Đồng Nai", {
       description:
-        "Dữ liệu mô phỏng thử nghiệm (3.220 kg / 161 sọt) — không lưu vào DB thật.",
+        "Dữ liệu mô phỏng thử nghiệm (3.220 kg / 161 sọt) — không lưu vào đơn thực tế.",
     });
   }
 
@@ -423,9 +425,9 @@ export function ConsolidationWorkbench() {
       }
 
       if (sandboxLots.length === 0) {
-        toast.error("Chưa có điểm lấy hàng Sandbox", {
+        toast.error("Chưa có điểm lấy hàng mô phỏng", {
           description:
-            "Bấm 'Nạp kịch bản 6 vựa Đồng Nai (bản fix §3)' hoặc thêm điểm trên bản đồ.",
+            "Bấm 'Nạp kịch bản mẫu 6 vựa Đồng Nai' hoặc thêm điểm trên bản đồ.",
         });
         return;
       }
@@ -461,7 +463,7 @@ export function ConsolidationWorkbench() {
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 font-mono text-[11px] font-bold",
+                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium",
                 statusQuery.data?.tilemap_configured
                   ? "border-status-ok-border bg-status-ok-bg text-status-ok"
                   : statusQuery.isLoading
@@ -487,7 +489,7 @@ export function ConsolidationWorkbench() {
 
             <span
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 font-mono text-[11px] font-bold",
+                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium",
                 (planResult?.routing_provider ??
                   (statusQuery.data?.services_key_configured
                     ? "vietmap_v4"
@@ -506,7 +508,7 @@ export function ConsolidationWorkbench() {
               )}
             </span>
 
-            <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+            <span className="text-[11px] text-muted-foreground tabular-nums">
               Cache tuyến: {statusQuery.data?.cached_snapshots_count ?? 0} bản ghi
               {planResult
                 ? ` · Hit: ${planResult.cache_hits} / Gọi live: ${planResult.live_api_calls}`
@@ -515,10 +517,10 @@ export function ConsolidationWorkbench() {
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-sm border border-border-subtle bg-surface-subtle px-2 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground">
+            <span className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface-subtle px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
               {sourceMode === "real_db"
-                ? "Nguồn: PostgreSQL thật"
-                : "Nguồn: Sandbox mô phỏng"}
+                ? "Nguồn: Dữ liệu thực tế"
+                : "Nguồn: Mô phỏng"}
             </span>
           </div>
         </div>
@@ -564,34 +566,34 @@ export function ConsolidationWorkbench() {
           className="min-h-0 min-w-0 space-y-4 overflow-y-auto overscroll-contain border-t border-border bg-background p-3 [scrollbar-gutter:stable] sm:p-4 lg:border-l lg:border-t-0"
         >
           {/* Bộ chuyển chế độ nguồn dữ liệu */}
-          <div className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-card p-1">
+          <div className="grid grid-cols-2 gap-0.5 rounded-lg border border-border bg-surface-subtle p-0.5">
             <button
               type="button"
               onClick={() => handleSwitchMode("real_db")}
               aria-pressed={sourceMode === "real_db"}
               className={cn(
-                "flex min-h-9 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-bold transition-colors",
+                "flex h-8 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors",
                 sourceMode === "real_db"
-                  ? "bg-sidebar text-white"
-                  : "text-muted-foreground hover:bg-surface-subtle hover:text-heading",
+                  ? "bg-card text-heading shadow-xs"
+                  : "text-muted-foreground hover:text-heading",
               )}
             >
               <Database className="size-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">Dữ liệu thật (PostgreSQL)</span>
+              <span className="truncate">Dữ liệu thực tế</span>
             </button>
             <button
               type="button"
               onClick={() => handleSwitchMode("sandbox")}
               aria-pressed={sourceMode === "sandbox"}
               className={cn(
-                "flex min-h-9 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-bold transition-colors",
+                "flex h-8 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors",
                 sourceMode === "sandbox"
                   ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-surface-subtle hover:text-heading",
+                  : "text-muted-foreground hover:text-heading",
               )}
             >
               <FlaskConical className="size-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">Demo tự gom chuyến (Sandbox)</span>
+              <span className="truncate">Mô phỏng gom chuyến</span>
             </button>
           </div>
 
@@ -599,11 +601,11 @@ export function ConsolidationWorkbench() {
           {sourceMode === "real_db" ? (
             <section className="space-y-3 rounded-lg border border-border bg-card p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-heading text-sm font-extrabold text-heading">
-                  Dữ liệu lô &amp; nhà máy từ PostgreSQL
+                <h2 className="font-heading text-sm font-semibold text-heading">
+                  Chọn lô &amp; nhà máy thực tế
                 </h2>
                 {ownPoint ? (
-                  <span className="inline-flex items-center gap-1 rounded-sm border border-status-ok-border bg-status-ok-bg px-2 py-0.5 font-mono text-[10px] font-bold text-status-ok">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-status-ok-border bg-status-ok-bg px-2.5 py-0.5 text-[11px] font-medium text-status-ok">
                     <MapPin className="size-3" aria-hidden="true" />
                     Đã ghim: {ownPoint.name}
                   </span>
@@ -616,35 +618,35 @@ export function ConsolidationWorkbench() {
                   <Skeleton className="h-20 w-full" />
                 </div>
               ) : candidatesQuery.isError ? (
-                <div className="rounded-md border border-status-err-border bg-status-err-bg p-3 text-xs text-status-err">
-                  <p className="font-bold">Không tải được dữ liệu từ PostgreSQL</p>
+                <div className="rounded-xl border border-status-err-border bg-status-err-bg p-3 text-xs text-status-err">
+                  <p className="font-semibold">Không tải được dữ liệu gom chuyến</p>
                   <p className="mt-1">
                     {candidatesQuery.error instanceof Error
                       ? candidatesQuery.error.message
-                      : "Kiểm tra kết nối backend API."}
+                      : "Kiểm tra kết nối API."}
                   </p>
                 </div>
               ) : factories.length === 0 || realLots.length === 0 ? (
-                <div className="space-y-2.5 rounded-md border border-border-subtle bg-surface-subtle p-3.5 text-xs">
-                  <p className="font-bold text-heading">
-                    Chưa đủ dữ liệu thật để tự động gom chuyến
+                <div className="space-y-2.5 rounded-xl border border-border-subtle bg-surface-subtle p-3.5 text-xs">
+                  <p className="font-semibold text-heading">
+                    Chưa đủ dữ liệu thực tế để tự động gom chuyến
                   </p>
                   <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
                     <li>
                       Nhà máy chế biến có toạ độ:{" "}
-                      <strong className="font-mono text-heading">
+                      <strong className="font-semibold text-heading tabular-nums">
                         {factories.length}
                       </strong>
                     </li>
                     <li>
                       Lô hàng đủ điều kiện:{" "}
-                      <strong className="font-mono text-heading">
+                      <strong className="font-semibold text-heading tabular-nums">
                         {realLots.length}
                       </strong>
                     </li>
                     {ownPoint ? (
                       <li className="text-status-ok">
-                        Điểm gom thật của bạn (<strong>{ownPoint.point_code}</strong> ·{" "}
+                        Điểm gom của bạn (<strong className="font-mono">{ownPoint.point_code}</strong> ·{" "}
                         {ownPoint.province}) đã được ghim trực tiếp trên bản đồ VietMap.
                       </li>
                     ) : (
@@ -655,10 +657,10 @@ export function ConsolidationWorkbench() {
                     type="button"
                     size="sm"
                     onClick={handleLoadDongNaiPreset}
-                    className="h-8 w-full gap-1.5 text-xs font-bold"
+                    className="h-8.5 w-full gap-1.5 rounded-md text-xs font-medium"
                   >
                     <FlaskConical className="size-3.5" aria-hidden="true" />
-                    Chuyển sang Demo Sandbox (6 vựa Đồng Nai)
+                    Chuyển sang Mô phỏng (6 vựa Đồng Nai)
                   </Button>
                 </div>
               ) : (
@@ -708,7 +710,7 @@ export function ConsolidationWorkbench() {
                               type="checkbox"
                               checked={checked}
                               onChange={() => handleToggleRealLot(lot.id)}
-                              className="mt-0.5 size-3.5 accent-[#0284C7]"
+                              className="mt-0.5 size-3.5 accent-primary"
                             />
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center justify-between gap-1">
@@ -736,10 +738,10 @@ export function ConsolidationWorkbench() {
           ) : (
             <section className="space-y-3 rounded-lg border border-border bg-card p-3.5">
               {/* Banner nhãn mô phỏng bắt buộc */}
-              <div className="flex items-start gap-2 rounded-md border border-accent-border bg-accent-soft px-2.5 py-2 text-[11px] text-accent-ink">
+              <div className="flex items-start gap-2 rounded-lg border border-accent-border bg-accent-soft px-3 py-2 text-[11px] text-accent-ink">
                 <FlaskConical className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-                <p className="min-w-0 font-semibold">
-                  Dữ liệu mô phỏng thử nghiệm — không lưu vào DB thật.
+                <p className="min-w-0 font-medium">
+                  Chế độ mô phỏng thử nghiệm — kết quả không lưu vào đơn thực tế.
                 </p>
               </div>
 
@@ -748,32 +750,47 @@ export function ConsolidationWorkbench() {
                 type="button"
                 variant="outline"
                 onClick={handleLoadDongNaiPreset}
-                className="h-9 w-full gap-1.5 border-primary/40 bg-accent-soft text-xs font-bold text-accent-ink hover:bg-primary hover:text-primary-foreground"
+                className="h-8.5 w-full gap-1.5 rounded-md border-primary/35 bg-accent-soft text-xs font-medium text-accent-ink hover:bg-primary hover:text-primary-foreground"
               >
                 <Sparkles className="size-3.5" aria-hidden="true" />
-                Nạp kịch bản 6 vựa Đồng Nai (bản fix §3)
+                Nạp kịch bản mẫu 6 vựa Đồng Nai
               </Button>
 
               {/* Nhà máy đích + pick trên bản đồ */}
               <div className="space-y-2 rounded-md border border-border-subtle bg-surface-subtle p-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold text-heading">Nhà máy đích</span>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={pickMode === "destination" ? "default" : "outline"}
-                    onClick={() =>
-                      setPickMode((prev) =>
-                        prev === "destination" ? "none" : "destination",
-                      )
-                    }
-                    className="h-7 gap-1 px-2 text-[11px] font-semibold"
-                  >
-                    <Crosshair className="size-3" aria-hidden="true" />
-                    {pickMode === "destination"
-                      ? "Đang chọn trên bản đồ…"
-                      : "Dời bằng bản đồ"}
-                  </Button>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <CurrentLocationButton
+                      label="Vị trí hiện tại"
+                      className="h-7 px-2 text-[11px]"
+                      onLocated={(result) => {
+                        setSandboxDestination((prev) => ({
+                          ...prev,
+                          province: result.province?.name ?? prev.province,
+                          geo_lat: Number(result.lat.toFixed(5)),
+                          geo_lng: Number(result.lng.toFixed(5)),
+                        }));
+                        setPlanResult(null);
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={pickMode === "destination" ? "default" : "outline"}
+                      onClick={() =>
+                        setPickMode((prev) =>
+                          prev === "destination" ? "none" : "destination",
+                        )
+                      }
+                      className="h-7 gap-1 px-2 text-[11px] font-semibold"
+                    >
+                      <Crosshair className="size-3" aria-hidden="true" />
+                      {pickMode === "destination"
+                        ? "Đang chọn trên bản đồ…"
+                        : "Dời bằng bản đồ"}
+                    </Button>
+                  </div>
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <Input
@@ -826,37 +843,58 @@ export function ConsolidationWorkbench() {
                   <span className="text-xs font-bold text-heading">
                     Điểm lấy hàng ({sandboxLots.length})
                   </span>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={pickMode === "pickup" ? "default" : "outline"}
-                    onClick={() =>
-                      setPickMode((prev) => (prev === "pickup" ? "none" : "pickup"))
-                    }
-                    className="h-7 gap-1 px-2 text-[11px] font-semibold"
-                  >
-                    <Crosshair className="size-3" aria-hidden="true" />
-                    {pickMode === "pickup"
-                      ? "Đang chọn trên bản đồ…"
-                      : "Thêm bằng bản đồ"}
-                  </Button>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <CurrentLocationButton
+                      label="Vị trí hiện tại"
+                      className="h-7 px-2 text-[11px]"
+                      onLocated={(result) => {
+                        setNewLotLat(result.lat.toFixed(5));
+                        setNewLotLng(result.lng.toFixed(5));
+                        if (result.province) {
+                          setNewLotProvince(result.province.name);
+                        }
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={pickMode === "pickup" ? "default" : "outline"}
+                      onClick={() =>
+                        setPickMode((prev) => (prev === "pickup" ? "none" : "pickup"))
+                      }
+                      className="h-7 gap-1 px-2 text-[11px] font-semibold"
+                    >
+                      <Crosshair className="size-3" aria-hidden="true" />
+                      {pickMode === "pickup"
+                        ? "Đang chọn trên bản đồ…"
+                        : "Thêm bằng bản đồ"}
+                    </Button>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-6">
-                  <Input
-                    value={newLotFarm}
-                    onChange={(e) => setNewLotFarm(e.target.value)}
-                    placeholder="Tên vựa"
-                    aria-label="Tên vựa mới"
-                    className="col-span-2 h-8 text-xs sm:col-span-3"
-                  />
-                  <Input
-                    value={newLotProvince}
-                    onChange={(e) => setNewLotProvince(e.target.value)}
-                    placeholder="Tỉnh"
-                    aria-label="Tỉnh"
-                    className="col-span-2 h-8 text-xs sm:col-span-3"
-                  />
+                  <div className="col-span-2 space-y-1 sm:col-span-3">
+                    <Label htmlFor="sandbox-lot-farm" className="text-[11px]">Tên vựa</Label>
+                    <Input
+                      id="sandbox-lot-farm"
+                      value={newLotFarm}
+                      onChange={(e) => setNewLotFarm(e.target.value)}
+                      placeholder="Tên vựa"
+                      aria-label="Tên vựa mới"
+                      className="h-8 text-xs"
+                    />
+                  </div>
+                  <div className="col-span-2 sm:col-span-3">
+                    <VnAddressFields
+                      provinceId="sandbox-lot-province"
+                      provinceLabel="Tỉnh / Thành phố"
+                      provinceRequired={false}
+                      provinceValue={newLotProvince}
+                      showWard={false}
+                      compact={true}
+                      onProvinceChange={(name) => setNewLotProvince(name)}
+                    />
+                  </div>
                   <Input
                     type="number"
                     step="0.0001"
@@ -901,7 +939,7 @@ export function ConsolidationWorkbench() {
                       type="checkbox"
                       checked={newLotFeeder}
                       onChange={(e) => setNewLotFeeder(e.target.checked)}
-                      className="size-3.5 accent-[#D97706]"
+                      className="size-3.5 accent-[#b7791f]"
                     />
                     Hẻm nhỏ (tăng bo 150k)
                   </label>
@@ -976,13 +1014,13 @@ export function ConsolidationWorkbench() {
 
           {/* Tham số thuật toán & nút chạy */}
           <section className="space-y-3 rounded-lg border border-border bg-card p-3.5">
-            <h2 className="font-heading text-xs font-extrabold uppercase tracking-wide text-heading">
+            <h2 className="font-heading text-sm font-semibold text-heading">
               Ràng buộc &amp; tham số gom chuyến 2T
             </h2>
 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <div className="space-y-1 sm:col-span-2">
-                <Label htmlFor="ripeness-profile" className="text-xs font-semibold">
+                <Label htmlFor="ripeness-profile" className="text-xs font-medium">
                   Hồ sơ độ chín (trần xếp tầng sọt)
                 </Label>
                 <Select
@@ -997,17 +1035,17 @@ export function ConsolidationWorkbench() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="soft_ripe">
-                      Chín mềm (soft_ripe · trần 84 sọt / 3 tầng)
+                      Chín mềm (tối đa 84 sọt / 3 tầng)
                     </SelectItem>
                     <SelectItem value="firm">
-                      Hườm / Cứng (firm · 4 tầng xếp)
+                      Hườm / Cứng (4 tầng xếp)
                     </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="space-y-1">
-                <Label htmlFor="target-arrival" className="text-xs font-semibold">
+                <Label htmlFor="target-arrival" className="text-xs font-medium">
                   Giờ đến xưởng mục tiêu
                 </Label>
                 <Input
@@ -1018,12 +1056,12 @@ export function ConsolidationWorkbench() {
                     setTargetArrivalTime(e.target.value);
                     setPlanResult(null);
                   }}
-                  className="h-9 font-mono text-xs tabular-nums"
+                  className="h-9 text-xs tabular-nums"
                 />
               </div>
 
               <div className="space-y-1">
-                <Label htmlFor="max-stops" className="text-xs font-semibold">
+                <Label htmlFor="max-stops" className="text-xs font-medium">
                   Số điểm đón tối đa / xe
                 </Label>
                 <Select
@@ -1039,7 +1077,7 @@ export function ConsolidationWorkbench() {
                   <SelectContent>
                     <SelectItem value="1">1 điểm / xe</SelectItem>
                     <SelectItem value="2">2 điểm / xe</SelectItem>
-                    <SelectItem value="3">3 điểm / xe (chuẩn MVP)</SelectItem>
+                    <SelectItem value="3">3 điểm / xe (khuyến nghị)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -1053,7 +1091,7 @@ export function ConsolidationWorkbench() {
                   setIncludeCrateReturnFee(e.target.checked);
                   setPlanResult(null);
                 }}
-                className="size-4 accent-[#0284C7]"
+                className="size-4 accent-primary"
               />
               <span>Bao gồm phí hoàn trả sọt rỗng (100.000 đ / vựa)</span>
             </label>
@@ -1062,7 +1100,7 @@ export function ConsolidationWorkbench() {
               type="button"
               onClick={() => void handleRunPlan()}
               disabled={!canSubmit}
-              className="h-10 w-full gap-2 bg-primary text-sm font-bold text-primary-foreground hover:bg-primary-hover"
+              className="h-9 w-full gap-1.5 rounded-md bg-primary text-[13px] font-medium text-primary-foreground hover:bg-primary-hover"
             >
               {planMutation.isPending ? (
                 <>
@@ -1082,11 +1120,11 @@ export function ConsolidationWorkbench() {
           {planResult ? (
             <section aria-label="Kết quả gom chuyến" className="space-y-3">
               {/* Disclaimer BOT & dữ liệu mô phỏng */}
-              <div className="rounded-md border border-border bg-surface-subtle px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+              <div className="rounded-xl border border-border bg-surface-subtle px-3.5 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
                 <div className="flex flex-wrap items-center gap-1.5 pb-1">
                   <span
                     className={cn(
-                      "rounded-sm border px-1.5 py-0.5 font-mono text-[10px] font-bold",
+                      "rounded-full border px-2.5 py-0.5 text-[10px] font-medium",
                       planResult.summary.includes_bot_toll
                         ? "border-status-ok-border bg-status-ok-bg text-status-ok"
                         : "border-status-warn-border bg-status-warn-bg text-status-warn",
@@ -1097,8 +1135,8 @@ export function ConsolidationWorkbench() {
                       : "Chưa gồm phí cầu đường BOT"}
                   </span>
                   {planResult.is_simulated_data ? (
-                    <span className="rounded-sm border border-accent-border bg-accent-soft px-1.5 py-0.5 font-mono text-[10px] font-bold text-accent-ink">
-                      MÔ PHỎNG — KHÔNG LƯU DB
+                    <span className="rounded-full border border-accent-border bg-accent-soft px-2.5 py-0.5 text-[10px] font-medium text-accent-ink">
+                      Chế độ mô phỏng
                     </span>
                   ) : null}
                 </div>
@@ -1106,59 +1144,59 @@ export function ConsolidationWorkbench() {
               </div>
 
               {/* KPI Strip */}
-              <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-lg border border-border bg-card p-3">
-                  <p className="text-[11px] font-semibold text-muted-foreground">
+              <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border-subtle">
+                <div className="bg-card p-3">
+                  <p className="text-[11px] font-medium text-muted-foreground">
                     Chuyến xe 2T
                   </p>
-                  <p className="mt-0.5 font-heading text-xl font-extrabold text-heading tabular-nums">
+                  <p className="mt-0.5 font-heading text-[17px] font-semibold text-heading tabular-nums">
                     {planResult.summary.total_trips}{" "}
-                    <span className="text-xs font-semibold text-muted-foreground">
+                    <span className="text-xs font-medium text-muted-foreground">
                       chuyến ({planResult.summary.total_lots} lô)
                     </span>
                   </p>
-                  <p className="mt-0.5 font-mono text-[10px] text-muted-foreground tabular-nums">
+                  <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
                     {formatKg(planResult.summary.total_net_kg)} ·{" "}
                     {planResult.summary.total_crates} sọt
                   </p>
                 </div>
 
-                <div className="rounded-lg border border-border bg-card p-3">
-                  <p className="text-[11px] font-semibold text-muted-foreground">
+                <div className="bg-card p-3">
+                  <p className="text-[11px] font-medium text-muted-foreground">
                     Km đường bộ tiết kiệm
                   </p>
-                  <p className="mt-0.5 font-heading text-xl font-extrabold text-accent-ink tabular-nums">
+                  <p className="mt-0.5 font-heading text-[17px] font-semibold text-accent-ink tabular-nums">
                     -{planResult.summary.distance_saved_km.toLocaleString("vi-VN")}{" "}
-                    <span className="text-xs font-semibold">km</span>
+                    <span className="text-xs font-medium">km</span>
                   </p>
-                  <p className="mt-0.5 font-mono text-[10px] text-muted-foreground tabular-nums">
+                  <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
                     {planResult.summary.consolidated_total_distance_km.toLocaleString("vi-VN")}{" "}
                     vs {planResult.summary.solo_total_distance_km.toLocaleString("vi-VN")} km
                   </p>
                 </div>
 
-                <div className="rounded-lg border border-border bg-card p-3">
-                  <p className="text-[11px] font-semibold text-muted-foreground">
+                <div className="bg-card p-3">
+                  <p className="text-[11px] font-medium text-muted-foreground">
                     Tổng cước &amp; tiết kiệm
                   </p>
-                  <p className="mt-0.5 font-heading text-lg font-extrabold text-status-ok tabular-nums">
+                  <p className="mt-0.5 font-heading text-[17px] font-semibold text-status-ok tabular-nums">
                     -{formatPct(planResult.summary.total_savings_pct)}
                   </p>
-                  <p className="mt-0.5 font-mono text-[10px] text-muted-foreground tabular-nums">
+                  <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
                     {formatVnd(planResult.summary.consolidated_total_cost_vnd)} (giảm{" "}
                     {formatVnd(planResult.summary.total_savings_vnd)})
                   </p>
                 </div>
 
-                <div className="rounded-lg border border-border bg-card p-3">
-                  <p className="flex items-center gap-1 text-[11px] font-semibold text-muted-foreground">
+                <div className="bg-card p-3">
+                  <p className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
                     <Leaf className="size-3 text-status-ok" aria-hidden="true" />
                     CO₂e ước tính
                   </p>
-                  <p className="mt-0.5 font-heading text-xl font-extrabold text-status-ok tabular-nums">
+                  <p className="mt-0.5 font-heading text-[17px] font-semibold text-status-ok tabular-nums">
                     -{formatPct(planResult.summary.co2_saved_pct)}
                   </p>
-                  <p className="mt-0.5 font-mono text-[10px] text-muted-foreground tabular-nums">
+                  <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
                     {planResult.summary.estimated_co2_consolidated_kg.toLocaleString("vi-VN")}{" "}
                     vs {planResult.summary.estimated_co2_solo_kg.toLocaleString("vi-VN")} kg
                   </p>
@@ -1167,7 +1205,7 @@ export function ConsolidationWorkbench() {
 
               {/* Thẻ từng chuyến (click để highlight trên bản đồ) */}
               <div className="space-y-2">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                <p className="text-xs font-medium text-muted-foreground">
                   Danh sách chuyến xe (chọn để xem tuyến trên bản đồ)
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -1181,10 +1219,10 @@ export function ConsolidationWorkbench() {
                         onClick={() => setActiveTripCode(trip.trip_code)}
                         aria-pressed={selected}
                         className={cn(
-                          "flex flex-col gap-1.5 rounded-lg border bg-card p-3 text-left transition-all",
+                          "flex flex-col gap-1 rounded-lg border bg-card p-2.5 text-left transition-all",
                           selected
-                            ? "border-primary ring-2 ring-primary/20"
-                            : "border-border hover:border-primary/50",
+                            ? "border-primary ring-2 ring-primary/15"
+                            : "border-border hover:border-primary/45",
                         )}
                         style={{
                           borderLeftWidth: 4,
@@ -1192,29 +1230,29 @@ export function ConsolidationWorkbench() {
                         }}
                       >
                         <div className="flex w-full items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 font-heading text-xs font-extrabold text-heading">
+                          <span className="inline-flex items-center gap-1.5 font-heading text-xs font-semibold text-heading">
                             <Truck className="size-3.5" aria-hidden="true" />
                             {trip.trip_code}
                           </span>
                           {exceeds || !trip.can_confirm ? (
-                            <span className="inline-flex items-center gap-0.5 rounded-sm border border-status-err-border bg-status-err-bg px-1.5 py-0.5 font-mono text-[10px] font-bold text-status-err">
+                            <span className="inline-flex items-center gap-0.5 rounded-full border border-status-err-border bg-status-err-bg px-2 py-0.5 text-[10px] font-medium text-status-err">
                               <AlertOctagon className="size-3" aria-hidden="true" />
                               {trip.total_crates}/{trip.crate_limit}
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-0.5 rounded-sm border border-status-ok-border bg-status-ok-bg px-1.5 py-0.5 font-mono text-[10px] font-bold text-status-ok">
+                            <span className="inline-flex items-center gap-0.5 rounded-full border border-status-ok-border bg-status-ok-bg px-2 py-0.5 text-[10px] font-medium text-status-ok">
                               <CheckCircle2 className="size-3" aria-hidden="true" />
                               OK
                             </span>
                           )}
                         </div>
-                        <div className="font-mono text-[11px] font-semibold text-heading tabular-nums">
+                        <div className="text-[11px] font-medium text-heading tabular-nums">
                           {formatKg(trip.total_net_kg)} · {trip.total_crates}/
                           {trip.crate_limit} sọt ({formatPct(trip.utilization_pct)})
                         </div>
-                        <div className="flex flex-wrap items-center justify-between gap-1 font-mono text-[10px] text-muted-foreground tabular-nums">
+                        <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-muted-foreground tabular-nums">
                           <span>{trip.road_distance_km.toLocaleString("vi-VN")} km</span>
-                          <span className="font-bold text-status-ok">
+                          <span className="font-semibold text-status-ok">
                             -{formatPct(trip.savings_pct)} ({formatVnd(trip.total_trip_cost_vnd)})
                           </span>
                         </div>

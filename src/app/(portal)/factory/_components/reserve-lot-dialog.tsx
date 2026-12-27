@@ -76,35 +76,35 @@ export function ReserveLotDialog({
 
   return (
     <Dialog open={Boolean(lot)} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md rounded-lg border border-border bg-card">
+      <DialogContent className="max-w-md rounded-lg border border-border bg-card p-5">
         <DialogHeader>
-          <DialogTitle className="font-heading text-xl font-bold text-heading">
+          <DialogTitle className="font-heading text-base font-semibold text-heading">
             Giữ chỗ khối lượng từ lô
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-xs">
             {lot ? (
               <>
-                Lô <span className="font-mono font-bold text-heading">{lot.lot_code}</span>{" "}
+                Lô <span className="font-mono font-semibold text-heading">{lot.lot_code}</span>{" "}
                 · còn khả dụng{" "}
-                <span className="font-mono font-bold text-status-ok tabular-nums">
+                <span className="font-semibold text-status-ok tabular-nums">
                   {formatKg(lot.available_weight_kg)}
-                </span>{" "}
-                (xử lý bằng <span className="font-mono text-xs">SELECT FOR UPDATE</span>).
+                </span>
+                .
               </>
             ) : null}
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="reserve-weight">Khối lượng cần giữ chỗ (kg)</Label>
+        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-3.5">
+          <div className="space-y-1">
+            <Label htmlFor="reserve-weight" className="text-xs">Khối lượng cần giữ chỗ (kg)</Label>
             <Input
               id="reserve-weight"
               type="number"
               inputMode="decimal"
               step="1"
               min="1"
-              className="min-h-11 font-mono tabular-nums"
+              className="h-9 rounded-md text-[13px] tabular-nums"
               aria-invalid={Boolean(errors.weight_kg)}
               aria-describedby={errors.weight_kg ? "reserve-weight-err" : undefined}
               {...register("weight_kg", { valueAsNumber: true })}
@@ -124,7 +124,7 @@ export function ReserveLotDialog({
             <Button
               type="button"
               variant="outline"
-              className="min-h-11"
+              className="h-9 rounded-md px-4 text-[13px]"
               onClick={onClose}
               disabled={reserveMutation.isPending}
             >
@@ -133,7 +133,7 @@ export function ReserveLotDialog({
             <Button
               type="submit"
               disabled={reserveMutation.isPending}
-              className="min-h-11 min-w-36 gap-2 bg-primary font-bold text-primary-foreground hover:bg-primary-hover"
+              className="h-9 min-w-32 gap-1.5 rounded-md bg-primary px-4 text-[13px] font-medium text-primary-foreground hover:bg-primary-hover"
             >
               {reserveMutation.isPending ? (
                 <>

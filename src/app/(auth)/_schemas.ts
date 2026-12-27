@@ -46,6 +46,8 @@ export const userReadSchema = z.object({
   email: z.email(),
   full_name: z.string(),
   phone: z.string().nullable().optional(),
+  avatar_key: z.string().nullable().optional(),
+  avatar_url: z.string().nullable().optional(),
   role: userRoleSchema,
   primary_org_id: z.string().nullable().optional(),
   is_active: z.boolean().optional().default(true),
@@ -59,6 +61,16 @@ export const userReadSchema = z.object({
 });
 
 export type UserRead = z.infer<typeof userReadSchema>;
+
+export const tokenPairSchema = z.object({
+  access_token: z.string(),
+  refresh_token: z.string(),
+  token_type: z.string().optional().default("bearer"),
+  expires_in: z.coerce.number().optional(),
+  user: userReadSchema.nullable().optional(),
+});
+
+export type TokenPair = z.infer<typeof tokenPairSchema>;
 
 export const authSessionSchema = z.object({
   user: userReadSchema.nullable(),

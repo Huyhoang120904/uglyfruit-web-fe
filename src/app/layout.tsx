@@ -26,11 +26,11 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "UglyFruit QC · Ma trận tương thích xưởng & cửa sổ độ tươi",
-    template: "%s · UglyFruit QC",
+    default: "UglyFruit Supply · Điều phối xoài chế biến",
+    template: "%s · UglyFruit Supply",
   },
   description:
-    "Bảng điều hành chuỗi lạnh bán sỉ cho xoài chế biến: phân luồng Puree / Nước ép / Sấy dẻo, Phiếu phân loại số SHA-256 và cửa sổ độ tươi kho mát.",
+    "Nền tảng kết nối nhà vườn, kiểm định chất lượng và nhà máy chế biến xoài.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -1,3 +1,9 @@
+import {
+  clearTokens,
+  getAccessToken,
+  getRefreshToken,
+  setTokens,
+} from "@/lib/auth-tokens";
 import { env } from "@/lib/env";
 
 export interface ProblemDetail {
@@ -58,14 +64,16 @@ export interface FetchRequestOptions extends Omit<RequestInit, "body"> {
   body?: unknown;
   timeoutMs?: number;
   query?: Record<string, string | number | boolean | undefined | null>;
+  skipAuth?: boolean;
+  skipAuthRedirect?: boolean;
 }
 
 function resolveDefaultBaseUrl(): string {
-  // Phía browser: dùng same-origin BFF proxy (/api/backend) để gửi HttpOnly cookie an toàn, không lộ token
+  // Phía browser: gọi same-origin /api/v1 để Next.js rewrites() proxy sang FastAPI (không dính CORS)
   if (typeof window !== "undefined") {
-    return "/api/backend";
+    return "/api/v1";
   }
-  // Phía server (RSC / Route Handler): gọi trực tiếp FastAPI nội bộ
+  // Phía server: gọi trực tiếp FastAPI nội bộ
   return `${env.API_INTERNAL_URL}/api/v1`;
 }
 
@@ -128,9 +136,105 @@ async function parseProblem(response: Response): Promise<ProblemDetail> {
   return fallback;
 }
 
+let refreshInFlight: Promise<string | null> | null = null;
+
+async function refreshAccessToken(baseUrl: string): Promise<string | null> {
+  if (refreshInFlight) {
+    return refreshInFlight;
+  }
+
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) {
+    return null;
+  }
+
+  refreshInFlight = (async () => {
+    try {
+      const res = await fetch(buildUrl(baseUrl, "/auth/refresh"), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+        cache: "no-store",
+      });
+
+      if (!res.ok) {
+        clearTokens();
+        return null;
+      }
+
+      const data = (await res.json().catch(() => null)) as {
+        access_token?: unknown;
+        refresh_token?: unknown;
+      } | null;
+
+      if (
+        !data ||
+        typeof data.access_token !== "string" ||
+        typeof data.refresh_token !== "string"
+      ) {
+        clearTokens();
+        return null;
+      }
+
+      setTokens(data.access_token, data.refresh_token);
+      return data.access_token;
+    } catch {
+      return null;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+
+  return refreshInFlight;
+}
+
+function redirectToLogin(): void {
+  if (typeof window === "undefined") return;
+  const { pathname, search } = window.location;
+  if (pathname === "/login" || pathname === "/register" || pathname === "/") {
+    return;
+  }
+  const next = encodeURIComponent(`${pathname}${search}`);
+  window.location.replace(`/login?next=${next}`);
+}
+
+async function performFetch(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+  externalSignal?: AbortSignal | null,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+  }
+
+  try {
+    return await fetch(url, {
+      ...init,
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timeoutId);
+    if (externalSignal) {
+      externalSignal.removeEventListener("abort", onExternalAbort);
+    }
+  }
+}
+
 /**
- * Native JS fetch wrapper (no axios) supporting RFC 7807 ProblemDetail,
- * AbortController timeout, query serialization, and same-origin BFF cookies.
+ * Native JS fetch wrapper (no axios) routing through Next.js /api/v1 rewrites,
+ * attaching Bearer JWT tokens, single-flight refreshing on 401, and parsing RFC 7807 errors.
  */
 export async function nativeFetch<T>(
   path: string,
@@ -144,20 +248,10 @@ export async function nativeFetch<T>(
     query,
     signal: externalSignal,
     credentials = "same-origin",
+    skipAuth = false,
+    skipAuthRedirect = false,
     ...rest
   } = options;
-
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-
-  const onExternalAbort = () => controller.abort();
-  if (externalSignal) {
-    if (externalSignal.aborted) {
-      controller.abort();
-    } else {
-      externalSignal.addEventListener("abort", onExternalAbort, { once: true });
-    }
-  }
 
   const requestHeaders = new Headers(headers);
   if (!requestHeaders.has("Accept")) {
@@ -166,15 +260,58 @@ export async function nativeFetch<T>(
   if (body !== undefined && !requestHeaders.has("Content-Type")) {
     requestHeaders.set("Content-Type", "application/json");
   }
+  if (!skipAuth && !requestHeaders.has("Authorization")) {
+    const token = getAccessToken();
+    if (token) {
+      requestHeaders.set("Authorization", `Bearer ${token}`);
+    }
+  }
+
+  const url = buildUrl(baseUrl, path, query);
+  const serializedBody = body !== undefined ? JSON.stringify(body) : undefined;
 
   try {
-    const response = await fetch(buildUrl(baseUrl, path, query), {
-      ...rest,
-      credentials,
-      headers: requestHeaders,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-      signal: controller.signal,
-    });
+    let response = await performFetch(
+      url,
+      {
+        ...rest,
+        credentials,
+        headers: requestHeaders,
+        body: serializedBody,
+      },
+      timeoutMs,
+      externalSignal,
+    );
+
+    if (
+      response.status === 401 &&
+      !skipAuth &&
+      typeof window !== "undefined"
+    ) {
+      const hasRefresh = Boolean(getRefreshToken());
+      const freshToken = hasRefresh ? await refreshAccessToken(baseUrl) : null;
+
+      if (freshToken) {
+        const retryHeaders = new Headers(requestHeaders);
+        retryHeaders.set("Authorization", `Bearer ${freshToken}`);
+        response = await performFetch(
+          url,
+          {
+            ...rest,
+            credentials,
+            headers: retryHeaders,
+            body: serializedBody,
+          },
+          timeoutMs,
+          externalSignal,
+        );
+      } else {
+        clearTokens();
+        if (!skipAuthRedirect) {
+          redirectToLogin();
+        }
+      }
+    }
 
     if (!response.ok) {
       const problem = await parseProblem(response);
@@ -203,11 +340,6 @@ export async function nativeFetch<T>(
       },
       { isNetworkError: true, cause: error },
     );
-  } finally {
-    clearTimeout(timeoutId);
-    if (externalSignal) {
-      externalSignal.removeEventListener("abort", onExternalAbort);
-    }
   }
 }
 
@@ -221,6 +353,11 @@ export const fetchClient = {
     body?: unknown,
     options?: Omit<FetchRequestOptions, "method" | "body">,
   ) => nativeFetch<T>(path, { ...options, method: "POST", body }),
+  put: <T>(
+    path: string,
+    body?: unknown,
+    options?: Omit<FetchRequestOptions, "method" | "body">,
+  ) => nativeFetch<T>(path, { ...options, method: "PUT", body }),
   patch: <T>(
     path: string,
     body?: unknown,

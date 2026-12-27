@@ -33,14 +33,6 @@ export function useLogin() {
       queryClient.setQueryData(authKeys.me(), user);
       toast.success(`Xin chào, ${user.full_name}`);
     },
-    onError: (error) => {
-      toast.error("Đăng nhập không thành công", {
-        description:
-          error instanceof Error
-            ? error.message
-            : "Vui lòng kiểm tra email và mật khẩu.",
-      });
-    },
   });
 }
 
