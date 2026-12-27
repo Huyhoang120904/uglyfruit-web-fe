@@ -64,7 +64,7 @@ export function canRoleAccessPath(
   const matches = (prefix: string) =>
     pathname === prefix || pathname.startsWith(`${prefix}/`);
 
-  if (matches("/onboarding")) {
+  if (matches("/onboarding") || matches("/consolidation")) {
     return true;
   }
 

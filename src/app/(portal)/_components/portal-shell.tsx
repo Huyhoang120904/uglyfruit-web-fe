@@ -13,6 +13,7 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  Route,
   Sprout,
 } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
@@ -153,6 +154,21 @@ function PortalSidebarContent({
               </Link>
             );
           })}
+
+          <Link
+            href="/consolidation"
+            onClick={onNavigate}
+            title={collapsed ? "Gom chuyến · VietMap" : undefined}
+            className={cn(
+              "mt-3 flex min-h-10 items-center gap-2.5 rounded-md bg-sidebar-primary px-3 text-xs font-bold text-sidebar-primary-foreground transition-colors hover:bg-primary-hover",
+              collapsed ? "justify-center px-0" : "",
+            )}
+          >
+            <Route className="size-4 shrink-0" aria-hidden="true" />
+            {!collapsed ? (
+              <span className="truncate">Gom chuyến · VietMap ↗</span>
+            ) : null}
+          </Link>
 
           <Link
             href="/onboarding?mode=edit"
@@ -325,6 +341,14 @@ export function PortalShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <Link
+              href="/consolidation"
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary-hover"
+            >
+              <Route className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>Gom chuyến · VietMap ↗</span>
+            </Link>
+
             <div className="hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-md border border-accent-border bg-accent-soft px-2.5 font-mono text-[11px] font-bold text-accent-ink md:inline-flex">
               <Building2 className="size-3.5 shrink-0" aria-hidden="true" />
               <span className="max-w-44 truncate">

@@ -7,8 +7,14 @@ import {
 } from "@/lib/auth-cookies";
 import { canRoleAccessPath, defaultPortalForRole } from "@/lib/roles";
 
-const PROTECTED_PREFIXES = ["/grower", "/factory", "/qa", "/onboarding"];
-const PORTAL_PREFIXES = ["/grower", "/factory", "/qa"];
+const PROTECTED_PREFIXES = [
+  "/grower",
+  "/factory",
+  "/qa",
+  "/consolidation",
+  "/onboarding",
+];
+const PORTAL_PREFIXES = ["/grower", "/factory", "/qa", "/consolidation"];
 const AUTH_PAGES = ["/login", "/register"];
 
 export function proxy(request: NextRequest) {
@@ -68,6 +74,7 @@ export const config = {
     "/grower/:path*",
     "/factory/:path*",
     "/qa/:path*",
+    "/consolidation/:path*",
     "/onboarding/:path*",
     "/login",
     "/register",
