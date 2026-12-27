@@ -127,10 +127,10 @@ export function CreateDraftCardForm({
     <form
       onSubmit={handleSubmit(onSubmit)}
       noValidate
-      className="space-y-3 rounded-lg border border-border bg-surface-subtle p-4"
+      className="space-y-3 rounded-lg border border-border bg-surface-subtle p-3.5"
     >
-      <p className="font-heading text-sm font-bold text-heading">
-        Lập phiên bản phiếu nháp mới (append-only)
+      <p className="font-heading text-[13px] font-semibold text-heading">
+        Lập phiếu kiểm định mới
       </p>
 
       <div className="grid grid-cols-2 gap-3">
@@ -142,7 +142,7 @@ export function CreateDraftCardForm({
             id="draft-crates"
             type="number"
             placeholder={`≥ ${minCrates}`}
-            className="min-h-10 bg-card font-mono tabular-nums"
+            className="h-8.5 rounded-md bg-card text-[13px] tabular-nums"
             aria-invalid={Boolean(errors.crates_sampled)}
             aria-describedby={
               errors.crates_sampled ? "draft-crates-err" : undefined
@@ -168,7 +168,7 @@ export function CreateDraftCardForm({
             id="draft-fruits"
             type="number"
             placeholder="≥ 48"
-            className="min-h-10 bg-card font-mono tabular-nums"
+            className="h-8.5 rounded-md bg-card text-[13px] tabular-nums"
             aria-invalid={Boolean(errors.fruits_inspected)}
             aria-describedby={
               errors.fruits_inspected ? "draft-fruits-err" : undefined
@@ -195,7 +195,7 @@ export function CreateDraftCardForm({
             type="number"
             step="0.1"
             placeholder="VD: 13.5"
-            className="min-h-10 bg-card font-mono tabular-nums"
+            className="h-8.5 rounded-md bg-card text-[13px] tabular-nums"
             aria-invalid={Boolean(errors.brix)}
             aria-describedby={errors.brix ? "draft-brix-err" : undefined}
             {...register("brix", { valueAsNumber: true })}
@@ -220,7 +220,7 @@ export function CreateDraftCardForm({
             type="number"
             step="0.1"
             placeholder="VD: 4.5"
-            className="min-h-10 bg-card font-mono tabular-nums"
+            className="h-8.5 rounded-md bg-card text-[13px] tabular-nums"
             aria-invalid={Boolean(errors.firmness)}
             aria-describedby={
               errors.firmness ? "draft-firmness-err" : undefined
@@ -247,7 +247,7 @@ export function CreateDraftCardForm({
             type="number"
             step="0.1"
             placeholder="VD: 12"
-            className="min-h-10 bg-card font-mono tabular-nums"
+            className="h-8.5 rounded-md bg-card text-[13px] tabular-nums"
             aria-invalid={Boolean(errors.defect_rate_pct)}
             aria-describedby={
               errors.defect_rate_pct ? "draft-defect-err" : undefined
@@ -272,7 +272,7 @@ export function CreateDraftCardForm({
           <Input
             id="draft-color"
             placeholder="VD: Vàng xanh đều"
-            className="min-h-10 bg-card text-sm"
+            className="h-8.5 rounded-md bg-card text-[13px]"
             aria-invalid={Boolean(errors.color_stage)}
             aria-describedby={
               errors.color_stage ? "draft-color-err" : undefined
@@ -296,7 +296,7 @@ export function CreateDraftCardForm({
           <Input
             id="draft-brix-device"
             placeholder="Nhập mã thiết bị thực tế"
-            className="min-h-10 bg-card font-mono text-xs"
+            className="h-8.5 rounded-md bg-card font-mono text-xs"
             {...register("brix_device_id")}
           />
         </div>
@@ -308,7 +308,7 @@ export function CreateDraftCardForm({
           <Input
             id="draft-firmness-device"
             placeholder="Nhập mã thiết bị thực tế"
-            className="min-h-10 bg-card font-mono text-xs"
+            className="h-8.5 rounded-md bg-card font-mono text-xs"
             {...register("firmness_device_id")}
           />
         </div>
@@ -321,7 +321,7 @@ export function CreateDraftCardForm({
         <Input
           id="draft-notes"
           placeholder="Nhận định bổ sung khi lấy mẫu…"
-          className="min-h-10 bg-card text-sm"
+          className="h-8.5 rounded-md bg-card text-[13px]"
           aria-invalid={Boolean(errors.notes)}
           aria-describedby={errors.notes ? "draft-notes-err" : undefined}
           {...register("notes")}
@@ -340,7 +340,7 @@ export function CreateDraftCardForm({
       <Button
         type="submit"
         disabled={draftMutation.isPending}
-        className="min-h-10 w-full gap-2 bg-heading text-xs font-bold text-white hover:bg-sidebar-card"
+        className="h-9 w-full gap-1.5 rounded-md bg-primary text-xs font-medium text-primary-foreground hover:bg-primary-hover"
       >
         {draftMutation.isPending ? (
           <>

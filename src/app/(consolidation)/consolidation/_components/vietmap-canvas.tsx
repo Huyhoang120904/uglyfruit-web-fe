@@ -57,7 +57,7 @@ function buildRouteGeoJson(trips: PlannedTrip[], activeTripCode: string | null) 
         const color =
           trip.color_hex ||
           TRIP_PALETTE[index % TRIP_PALETTE.length] ||
-          "#0284C7";
+          "#1f5c3a";
         return {
           type: "Feature" as const,
           properties: {
@@ -76,14 +76,14 @@ function buildRouteGeoJson(trips: PlannedTrip[], activeTripCode: string | null) 
 
 function createPopupContent(lines: Array<{ text: string; strong?: boolean; tone?: "warn" | "info" }>) {
   const wrap = document.createElement("div");
-  wrap.className = "space-y-0.5 text-[11px] leading-snug text-slate-900 font-sans max-w-[230px]";
+  wrap.className = "space-y-0.5 text-[11px] leading-snug text-[#1d2a20] font-sans max-w-[230px]";
   for (const line of lines) {
     const el = document.createElement("div");
     el.textContent = line.text;
-    if (line.strong) el.className = "font-bold text-[#1E3A5F]";
-    else if (line.tone === "warn") el.className = "font-semibold text-[#92400E]";
-    else if (line.tone === "info") el.className = "font-medium text-[#0369A1]";
-    else el.className = "text-slate-600";
+    if (line.strong) el.className = "font-semibold text-[#1d2a20]";
+    else if (line.tone === "warn") el.className = "font-semibold text-[#85520c]";
+    else if (line.tone === "info") el.className = "font-medium text-[#224c48]";
+    else el.className = "text-[#505e50]";
     wrap.appendChild(el);
   }
   return wrap;
@@ -144,20 +144,24 @@ export function VietMapCanvas({
           zoom: DEFAULT_ZOOM,
           minZoom: 5,
           maxZoom: 18,
+          maxBounds: [
+            [95, 3],
+            [122, 26],
+          ],
           attributionControl: { compact: true },
           style: {
             version: 8,
             sources: {
               "vietmap-tm": {
                 type: "raster",
-                tiles: [`${origin}/api/vietmap/tiles/tm/{z}/{x}/{y}`],
+                tiles: [`${origin}/api/v1/vietmap/tiles/tm/{z}/{x}/{y}`],
                 tileSize: 256,
                 maxzoom: 18,
                 attribution: "© VietMap",
               },
               "vietmap-lm": {
                 type: "raster",
-                tiles: [`${origin}/api/vietmap/tiles/lm/{z}/{x}/{y}`],
+                tiles: [`${origin}/api/v1/vietmap/tiles/lm/{z}/{x}/{y}`],
                 tileSize: 256,
                 maxzoom: 18,
                 attribution: "© VietMap",
@@ -348,7 +352,14 @@ export function VietMapCanvas({
     let hasPoint = false;
 
     const extend = (lng: number, lat: number) => {
-      if (Number.isFinite(lng) && Number.isFinite(lat)) {
+      if (
+        Number.isFinite(lng) &&
+        Number.isFinite(lat) &&
+        lat >= 5 &&
+        lat <= 26 &&
+        lng >= 98 &&
+        lng <= 118
+      ) {
         bounds.extend([lng, lat]);
         hasPoint = true;
       }
@@ -362,7 +373,7 @@ export function VietMapCanvas({
         const color =
           trip.color_hex ||
           TRIP_PALETTE[tripIdx % TRIP_PALETTE.length] ||
-          "#0284C7";
+          "#1f5c3a";
 
         for (const [lng, lat] of trip.route_geometry) {
           extend(lng, lat);
@@ -380,7 +391,7 @@ export function VietMapCanvas({
           el.type = "button";
           el.setAttribute("aria-label", `${trip.trip_code} điểm ${stop.sequence}: ${stop.label}`);
           el.className = cn(
-            "relative flex items-center justify-center rounded-full border-2 border-white font-mono text-xs font-extrabold text-white shadow-md transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7]",
+            "relative flex items-center justify-center rounded-full border-2 border-white font-mono text-xs font-extrabold text-white shadow-md transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3326]",
             isActive ? "size-8 scale-105" : "size-6 opacity-90 hover:opacity-100",
           );
           el.style.backgroundColor = color;
@@ -391,7 +402,7 @@ export function VietMapCanvas({
             feederBadge.textContent = "TB";
             feederBadge.title = "Cần xe tăng bo ra đường lớn";
             feederBadge.className =
-              "absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-sm border border-white bg-[#D97706] px-0.5 font-mono text-[8px] font-bold leading-none text-white";
+              "absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-sm border border-white bg-[#b7791f] px-0.5 font-mono text-[8px] font-bold leading-none text-white";
             el.appendChild(feederBadge);
           }
 
@@ -444,7 +455,7 @@ export function VietMapCanvas({
         const isOwn = item.kind === "own_point";
         el.className = cn(
           "relative flex items-center justify-center rounded-full border-2 border-white font-mono text-[10px] font-bold text-white shadow-md",
-          isOwn ? "size-8 bg-[#15803D]" : "size-7 bg-[#0284C7]",
+          isOwn ? "size-8 bg-[#1b5e36]" : "size-7 bg-[#1d5b73]",
         );
         el.textContent = isOwn ? "ĐG" : "V";
 
@@ -452,7 +463,7 @@ export function VietMapCanvas({
           const feederBadge = document.createElement("span");
           feederBadge.textContent = "TB";
           feederBadge.className =
-            "absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-sm border border-white bg-[#D97706] px-0.5 font-mono text-[8px] font-bold leading-none text-white";
+            "absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-sm border border-white bg-[#b7791f] px-0.5 font-mono text-[8px] font-bold leading-none text-white";
           el.appendChild(feederBadge);
         }
 
@@ -494,7 +505,7 @@ export function VietMapCanvas({
 
       const destEl = document.createElement("div");
       destEl.className =
-        "flex size-9 items-center justify-center rounded-md border-2 border-white bg-[#1E3A5F] font-mono text-[10px] font-extrabold text-white shadow-lg";
+        "flex size-9 items-center justify-center rounded-md border-2 border-white bg-[#19261e] font-mono text-[10px] font-extrabold text-white shadow-lg";
       destEl.textContent = "NM";
       destEl.setAttribute("aria-label", `Nhà máy đích: ${factoryToPin.label}`);
       destWrapper.appendChild(destEl);
@@ -563,12 +574,12 @@ export function VietMapCanvas({
   }
 
   return (
-    <div className="relative h-[420px] min-h-[360px] w-full overflow-hidden bg-slate-200 lg:h-full">
+    <div className="relative h-[420px] min-h-[360px] w-full overflow-hidden bg-[#ece9dc] lg:h-full">
       <div ref={containerRef} className="h-full w-full" aria-label="Bản đồ VietMap gom chuyến" />
 
       {/* Bộ chuyển lớp bản đồ VietMap PNG + nút Vừa khung */}
-      <div className="pointer-events-auto absolute left-3 top-3 z-20 flex flex-wrap items-center gap-1 rounded-md border border-border bg-card/95 p-1 shadow-sm backdrop-blur-xs">
-        <span className="inline-flex items-center gap-1 px-1.5 text-[11px] font-bold text-heading">
+      <div className="pointer-events-auto absolute left-3 top-3 z-20 flex flex-wrap items-center gap-0.5 rounded-lg border border-border bg-card/95 p-0.5 shadow-sm backdrop-blur-xs">
+        <span className="inline-flex items-center gap-1 px-1.5 text-[11px] font-semibold text-heading">
           <Layers className="size-3.5 text-primary" aria-hidden="true" />
         </span>
         {(["tm", "lm"] as const).map((key) => {
@@ -580,7 +591,7 @@ export function VietMapCanvas({
               onClick={() => onStyleChange(key)}
               aria-pressed={active}
               className={cn(
-                "rounded-sm px-2.5 py-1 text-xs font-semibold transition-colors",
+                "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
                 active
                   ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:bg-surface-subtle hover:text-heading",
@@ -595,7 +606,7 @@ export function VietMapCanvas({
           type="button"
           onClick={handleRefitBounds}
           title="Căn vừa khung tất cả điểm & tuyến"
-          className="inline-flex items-center gap-1 rounded-sm px-2 py-1 text-xs font-semibold text-heading transition-colors hover:bg-surface-subtle"
+          className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium text-heading transition-colors hover:bg-surface-subtle"
         >
           <Maximize2 className="size-3.5 text-primary" aria-hidden="true" />
           <span>Vừa khung</span>
@@ -606,10 +617,10 @@ export function VietMapCanvas({
       {pickMode !== "none" ? (
         <div
           role="status"
-          className="pointer-events-none absolute left-1/2 top-14 z-20 -translate-x-1/2 rounded-md border border-primary bg-sidebar px-3 py-1.5 text-xs font-bold text-white shadow-md"
+          className="pointer-events-none absolute left-1/2 top-14 z-20 -translate-x-1/2 rounded-full border border-sidebar-border bg-sidebar px-4 py-1.5 text-xs font-medium text-[#fffdf8] shadow-md"
         >
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-            <Crosshair className="size-3.5 text-sidebar-muted" aria-hidden="true" />
+            <Crosshair className="size-3.5 text-[#f2bf56]" aria-hidden="true" />
             {pickMode === "pickup"
               ? "Bấm lên bản đồ để thêm điểm lấy hàng"
               : "Bấm lên bản đồ để dời vị trí nhà máy đích"}
@@ -618,7 +629,7 @@ export function VietMapCanvas({
       ) : null}
 
       {/* Chú giải nhỏ gọn + pill chuyển nhanh tuyến */}
-      <div className="pointer-events-auto absolute bottom-3 left-3 z-20 flex max-w-[calc(100%-24px)] flex-wrap items-center gap-2 rounded-md border border-border bg-card/95 px-2.5 py-1.5 text-[11px] font-medium text-heading shadow-sm backdrop-blur-xs">
+      <div className="pointer-events-auto absolute bottom-3 left-3 z-20 flex max-w-[calc(100%-24px)] flex-wrap items-center gap-2 rounded-xl border border-border bg-card/95 px-3 py-2 text-[11px] font-medium text-heading shadow-sm backdrop-blur-xs">
         {trips.map((trip, tripIdx) => {
           const isActive = activeTripCode
             ? trip.trip_code === activeTripCode
@@ -626,7 +637,7 @@ export function VietMapCanvas({
           const color =
             trip.color_hex ||
             TRIP_PALETTE[tripIdx % TRIP_PALETTE.length] ||
-            "#0284C7";
+            "#1f5c3a";
           return (
             <button
               key={trip.trip_code}
@@ -634,9 +645,9 @@ export function VietMapCanvas({
               onClick={() => onSelectTripRef.current?.(trip.trip_code)}
               aria-pressed={isActive}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-sm border px-1.5 py-0.5 font-mono text-[10px] font-bold transition-colors",
+                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors",
                 isActive
-                  ? "border-heading bg-sidebar text-white"
+                  ? "border-primary bg-primary text-primary-foreground"
                   : "border-border bg-card text-heading hover:bg-surface-subtle",
               )}
             >
@@ -653,17 +664,17 @@ export function VietMapCanvas({
         })}
         {trips.length > 0 ? <span className="h-3.5 w-px bg-border" aria-hidden="true" /> : null}
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block size-2.5 rounded-sm bg-[#1E3A5F]" aria-hidden="true" />
+          <span className="inline-block size-2.5 rounded-sm bg-[#19261e]" aria-hidden="true" />
           NM: Nhà máy
         </span>
         {trips.length === 0 ? (
           <span className="inline-flex items-center gap-1">
-            <span className="inline-block size-2.5 rounded-full bg-[#15803D]" aria-hidden="true" />
+            <span className="inline-block size-2.5 rounded-full bg-[#1b5e36]" aria-hidden="true" />
             ĐG: Điểm gom của bạn
           </span>
         ) : null}
         <span className="inline-flex items-center gap-1">
-          <span className="inline-flex h-3.5 items-center rounded-sm bg-[#D97706] px-1 font-mono text-[8px] font-bold text-white">
+          <span className="inline-flex h-3.5 items-center rounded-sm bg-[#b7791f] px-1 font-mono text-[8px] font-bold text-white">
             TB
           </span>
           Hẻm nhỏ / tăng bo
@@ -674,14 +685,14 @@ export function VietMapCanvas({
       {mapError ? (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-card/95 p-6 text-center">
           <Navigation className="size-8 text-muted-foreground" aria-hidden="true" />
-          <p className="text-sm font-bold text-heading">Không tải được lớp bản đồ VietMap</p>
+          <p className="text-sm font-semibold text-heading">Không tải được lớp bản đồ VietMap</p>
           <p className="max-w-md text-xs text-muted-foreground">{mapError}</p>
         </div>
       ) : null}
 
       {!mapReady && !mapError ? (
-        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-slate-100/80">
-          <div className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-xs font-semibold text-heading shadow-sm">
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[#f7f5ec]/85">
+          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-medium text-heading shadow-sm">
             <MapPin className="size-4 animate-pulse text-primary" aria-hidden="true" />
             <span>Đang tải nền bản đồ VietMap…</span>
           </div>

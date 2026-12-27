@@ -98,21 +98,21 @@ function CardPanel({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <GradingCardStatusBadge status={card.status} revision={card.revision} />
-        <span className="font-mono text-xs text-muted-foreground tabular-nums">
+        <span className="text-xs text-muted-foreground tabular-nums">
           Cập nhật {formatDateTimeVi(card.created_at)}
         </span>
       </div>
 
       <section
         aria-label="Cỡ mẫu kiểm định"
-        className="space-y-2 rounded-lg border border-border bg-surface-subtle p-3.5"
+        className="space-y-2 rounded-lg border border-border bg-surface-subtle p-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm font-semibold text-heading">
             Độ tin cậy lấy mẫu (Wilson n ≥ 48)
           </span>
-          <span className="font-mono text-xs font-bold tabular-nums">
-            n={card.fruits_inspected}/60 quả · {card.crates_sampled}/{minCratesRequired} sọt
+          <span className="text-xs font-semibold tabular-nums">
+            {card.fruits_inspected}/60 quả · {card.crates_sampled}/{minCratesRequired} sọt
           </span>
         </div>
         <div className="h-2 w-full overflow-hidden rounded-full bg-border-subtle">
@@ -156,10 +156,10 @@ function CardPanel({
                 sourceType={card.visual_assessment.source_type ?? "ai_vision"}
               />
             </div>
-            <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border p-3 text-sm">
+            <dl className="grid grid-cols-2 gap-2.5 rounded-lg border border-border p-3 text-[13px]">
               <div>
                 <dt className="text-xs text-muted-foreground">Tỷ lệ lỗi vỏ</dt>
-                <dd className="font-mono font-bold tabular-nums">
+                <dd className="font-semibold tabular-nums">
                   {defectPct !== null && defectPct !== undefined
                     ? `${defectPct.toLocaleString("vi-VN")}%`
                     : "Chưa có"}
@@ -212,7 +212,7 @@ function CardPanel({
                     </p>
                   ) : null}
                 </div>
-                <span className="shrink-0 font-mono text-sm font-bold tabular-nums">
+                <span className="shrink-0 text-sm font-semibold tabular-nums">
                   {item.value.toLocaleString("vi-VN")} {item.unit}
                 </span>
               </li>
@@ -261,7 +261,7 @@ function CardPanel({
               }}
               onBlur={() => validateReviewerName(reviewerName)}
               disabled={!canSign}
-              className="min-h-11"
+              className="h-9 rounded-md text-[13px]"
               aria-invalid={Boolean(reviewerError)}
               aria-describedby={reviewerError ? "qa-reviewer-err" : undefined}
             />
@@ -274,12 +274,12 @@ function CardPanel({
           <Button
             onClick={() => void handleSign()}
             disabled={!canSign || signMutation.isPending}
-            className="min-h-11 w-full gap-2 bg-primary font-bold text-primary-foreground hover:bg-primary-hover"
+            className="h-9 w-full gap-1.5 rounded-md bg-primary text-[13px] font-medium text-primary-foreground hover:bg-primary-hover"
           >
             {signMutation.isPending ? (
               <>
                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                <span>Đang niêm phong SHA-256…</span>
+                <span>Đang ký xác nhận…</span>
               </>
             ) : (
               <>
@@ -287,7 +287,7 @@ function CardPanel({
                 <span>
                   {canSign
                     ? `Ký xác nhận phiếu r${card.revision}`
-                    : "Cần quyền factory_kcs / admin để ký"}
+                    : "Cần quyền Kiểm định QC/QA để ký"}
                 </span>
               </>
             )}
@@ -295,9 +295,9 @@ function CardPanel({
         </section>
       ) : (
         <section className="space-y-1 rounded-lg border border-border bg-surface-subtle p-3">
-          <p className="flex items-center gap-1.5 text-xs font-bold text-heading">
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-heading">
             <Fingerprint className="size-4 text-status-ok" aria-hidden="true" />
-            <span>Niêm phong toàn vẹn SHA-256 (bất biến)</span>
+            <span>Chữ ký xác thực SHA-256</span>
           </p>
           <p className="break-all font-mono text-xs text-foreground">
             {card.card_sha256 ?? "Chưa có mã băm"}
@@ -342,18 +342,18 @@ export function QALotSheet({
         }
       }}
     >
-      <SheetContent className="w-full overflow-y-auto bg-card p-6 sm:max-w-xl">
-        <SheetHeader className="p-0 pb-4">
+      <SheetContent className="w-full overflow-y-auto bg-card p-5 sm:max-w-lg">
+        <SheetHeader className="p-0 pb-3">
           <div className="flex flex-wrap items-center gap-2 pr-6">
-            <SheetTitle className="font-mono text-lg font-bold text-heading">
+            <SheetTitle className="font-mono text-base font-semibold text-heading">
               {lot ? lot.lot_code : "Đang tải chi tiết lô…"}
             </SheetTitle>
             {lot ? <LotStatusBadge status={lot.status} /> : null}
           </div>
-          <SheetDescription>
+          <SheetDescription className="text-xs">
             {lot
               ? `${CULTIVAR_LABELS[lot.cultivar]} · ${lot.farm_name}, ${lot.province}`
-              : "Phiếu phân loại số và lịch sử niêm phong SHA-256."}
+              : "Phiếu phân loại số và lịch sử ký xác nhận."}
           </SheetDescription>
         </SheetHeader>
 
@@ -371,19 +371,19 @@ export function QALotSheet({
           </div>
         ) : lot ? (
           <div className="space-y-5">
-            <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-surface-subtle p-3.5 text-sm sm:grid-cols-3">
+            <dl className="grid grid-cols-2 gap-2.5 rounded-lg border border-border bg-surface-subtle p-3 text-[13px] sm:grid-cols-3">
               <div>
                 <dt className="flex items-center gap-1 text-xs text-muted-foreground">
                   <Scale className="size-3.5" aria-hidden="true" />
                   Khai báo
                 </dt>
-                <dd className="mt-0.5 font-mono font-bold tabular-nums">
+                <dd className="mt-0.5 font-semibold tabular-nums">
                   {formatKg(lot.declared_weight_kg)}
                 </dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground">Còn khả dụng</dt>
-                <dd className="mt-0.5 font-mono font-bold text-status-ok tabular-nums">
+                <dd className="mt-0.5 font-semibold text-status-ok tabular-nums">
                   {formatKg(lot.available_weight_kg)}
                 </dd>
               </div>
@@ -392,7 +392,7 @@ export function QALotSheet({
                   <MapPin className="size-3.5" aria-hidden="true" />
                   Thu hoạch
                 </dt>
-                <dd className="mt-0.5 font-mono tabular-nums">
+                <dd className="mt-0.5 tabular-nums">
                   {formatDateVi(lot.harvest_date)}
                 </dd>
               </div>
@@ -415,7 +415,7 @@ export function QALotSheet({
                   type="button"
                   variant="outline"
                   onClick={() => setShowDraftForm((prev) => !prev)}
-                  className="min-h-10 rounded-md text-xs font-bold text-heading"
+                  className="h-8 rounded-md px-3 text-xs font-medium text-heading"
                 >
                   {showDraftForm
                     ? "Đóng biểu mẫu phiếu nháp"
@@ -446,12 +446,12 @@ export function QALotSheet({
               />
             ) : (
               <Tabs defaultValue={`rev-${revisions[0]?.revision ?? 1}`}>
-                <TabsList className="w-fit rounded-md border border-border bg-surface-subtle p-1">
+                <TabsList className="w-fit rounded-md border border-border bg-surface-subtle p-0.5">
                   {revisions.map((rev) => (
                     <TabsTrigger
                       key={rev.id}
                       value={`rev-${rev.revision}`}
-                      className="min-h-9 rounded-sm px-3 font-mono text-xs font-bold data-[state=active]:bg-sidebar data-[state=active]:text-white"
+                      className="h-7 rounded-[5px] px-2.5 text-xs font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                     >
                       r{rev.revision}
                       {rev.status === "superseded" ? " (cũ)" : ""}

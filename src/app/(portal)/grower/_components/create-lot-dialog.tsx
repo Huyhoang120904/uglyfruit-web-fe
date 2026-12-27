@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { Loader2, Plus } from "lucide-react";
 import {
   Dialog,
@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { VnAddressFields } from "@/components/location/vn-address-fields";
 import {
   Select,
   SelectContent,
@@ -50,12 +51,14 @@ export function GrowerCreateLotDialog({
 }) {
   const [open, setOpen] = useState(false);
   const [draftId, setDraftId] = useState("");
+  const [provinceCode, setProvinceCode] = useState<string | null>(null);
   const createMutation = useCreateGrowerLot();
 
   const {
     register,
     control,
     handleSubmit,
+    setValue,
     reset,
     formState: { errors },
   } = useForm<CreateLotFormValues>({
@@ -71,10 +74,13 @@ export function GrowerCreateLotDialog({
     },
   });
 
+  const provinceValue = useWatch({ control, name: "province" }) ?? "";
+
   function handleOpenChange(nextOpen: boolean) {
     setOpen(nextOpen);
     if (nextOpen) {
       setDraftId(crypto.randomUUID());
+      setProvinceCode(null);
       reset({
         cultivar: "xoai_keo",
         farm_name: defaultFarmName,
@@ -92,6 +98,7 @@ export function GrowerCreateLotDialog({
     try {
       await createMutation.mutateAsync({
         ...values,
+        province_code: provinceCode || undefined,
         draft_id: activeDraftId,
       });
       reset({
@@ -115,28 +122,27 @@ export function GrowerCreateLotDialog({
       <DialogTrigger asChild>
         <Button
           disabled={disabled}
-          className="min-h-11 gap-1.5 rounded-md bg-primary px-4 text-sm font-bold text-primary-foreground hover:bg-primary-hover"
+          className="h-8.5 gap-1.5 rounded-md bg-primary px-3.5 text-[13px] font-medium text-primary-foreground hover:bg-primary-hover"
         >
-          <Plus className="size-4" aria-hidden="true" />
+          <Plus className="size-3.5" aria-hidden="true" />
           <span>Khai báo lô mới</span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-lg rounded-lg border border-border bg-card sm:max-w-xl">
+      <DialogContent className="max-w-lg rounded-lg border border-border bg-card p-5 sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle className="font-heading text-xl font-bold text-heading">
+          <DialogTitle className="font-heading text-base font-semibold text-heading">
             Khai báo lô xoài thu hoạch
           </DialogTitle>
-          <DialogDescription>
-            Lưu trực tiếp vào PostgreSQL theo đúng tổ chức của bạn. Khóa{" "}
-            <span className="font-mono text-xs text-heading">draft_id</span>{" "}
-            chống tạo trùng khi mạng yếu.
+          <DialogDescription className="text-xs">
+            Nhập thông tin giống xoài, ngày thu hoạch và khối lượng để gửi yêu
+            cầu kiểm định chất lượng.
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="grower-cultivar">Giống xoài</Label>
+        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-3.5">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div className="space-y-1">
+              <Label htmlFor="grower-cultivar" className="text-xs">Giống xoài</Label>
               <Controller
                 control={control}
                 name="cultivar"
@@ -145,7 +151,7 @@ export function GrowerCreateLotDialog({
                     value={field.value}
                     onValueChange={(value) => field.onChange(value as Cultivar)}
                   >
-                    <SelectTrigger id="grower-cultivar" className="min-h-11 w-full">
+                    <SelectTrigger id="grower-cultivar" className="h-9 w-full rounded-md text-[13px]">
                       <SelectValue placeholder="Chọn giống" />
                     </SelectTrigger>
                     <SelectContent>
@@ -161,12 +167,12 @@ export function GrowerCreateLotDialog({
               />
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="grower-date">Ngày thu hoạch</Label>
+            <div className="space-y-1">
+              <Label htmlFor="grower-date" className="text-xs">Ngày thu hoạch</Label>
               <Input
                 id="grower-date"
                 type="date"
-                className="min-h-11 font-mono tabular-nums"
+                className="h-9 rounded-md text-[13px] tabular-nums"
                 aria-invalid={Boolean(errors.harvest_date)}
                 aria-describedby={
                   errors.harvest_date ? "grower-date-err" : undefined
@@ -181,13 +187,13 @@ export function GrowerCreateLotDialog({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="grower-farm">Nhà vườn / HTX / Điểm gom</Label>
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div className="space-y-1">
+              <Label htmlFor="grower-farm" className="text-xs">Nhà vườn / HTX / Điểm gom</Label>
               <Input
                 id="grower-farm"
                 placeholder="Nhập tên nhà vườn hoặc HTX"
-                className="min-h-11"
+                className="h-9 rounded-md text-[13px]"
                 aria-invalid={Boolean(errors.farm_name)}
                 aria-describedby={
                   errors.farm_name ? "grower-farm-err" : undefined
@@ -201,35 +207,31 @@ export function GrowerCreateLotDialog({
               ) : null}
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="grower-province">Tỉnh / vùng trồng</Label>
-              <Input
-                id="grower-province"
-                placeholder="Nhập tỉnh / thành phố"
-                className="min-h-11"
-                aria-invalid={Boolean(errors.province)}
-                aria-describedby={
-                  errors.province ? "grower-province-err" : undefined
-                }
-                {...register("province")}
-              />
-              {errors.province ? (
-                <p id="grower-province-err" role="alert" className="text-xs text-destructive">
-                  {errors.province.message}
-                </p>
-              ) : null}
-            </div>
+            <VnAddressFields
+              provinceId="grower-province"
+              provinceLabel="Tỉnh / vùng trồng"
+              provinceValue={provinceValue}
+              showWard={false}
+              provinceError={errors.province?.message}
+              onProvinceChange={(name, code) => {
+                setProvinceCode(code);
+                setValue("province", name, {
+                  shouldValidate: true,
+                  shouldDirty: true,
+                });
+              }}
+            />
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="grower-weight">Khối lượng khai báo (kg)</Label>
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div className="space-y-1">
+              <Label htmlFor="grower-weight" className="text-xs">Khối lượng khai báo (kg)</Label>
               <Input
                 id="grower-weight"
                 type="number"
                 inputMode="decimal"
                 placeholder="Nhập số kg thực tế"
-                className="min-h-11 font-mono tabular-nums"
+                className="h-9 rounded-md text-[13px] tabular-nums"
                 aria-invalid={Boolean(errors.declared_weight_kg)}
                 aria-describedby={
                   errors.declared_weight_kg ? "grower-weight-err" : undefined
@@ -243,14 +245,14 @@ export function GrowerCreateLotDialog({
               ) : null}
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="grower-crates">Tổng số sọt nhựa</Label>
+            <div className="space-y-1">
+              <Label htmlFor="grower-crates" className="text-xs">Tổng số sọt nhựa</Label>
               <Input
                 id="grower-crates"
                 type="number"
                 inputMode="numeric"
                 placeholder="Nhập số sọt thực tế"
-                className="min-h-11 font-mono tabular-nums"
+                className="h-9 rounded-md text-[13px] tabular-nums"
                 aria-invalid={Boolean(errors.crates_total)}
                 aria-describedby={
                   errors.crates_total ? "grower-crates-err" : undefined
@@ -265,26 +267,22 @@ export function GrowerCreateLotDialog({
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="grower-notes">Ghi chú hiện trường (tuỳ chọn)</Label>
+          <div className="space-y-1">
+            <Label htmlFor="grower-notes" className="text-xs">Ghi chú hiện trường (tuỳ chọn)</Label>
             <textarea
               id="grower-notes"
               rows={2}
               placeholder="Thời điểm hái, tình trạng vỏ, lưu ý vận chuyển…"
-              className="flex w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+              className="flex w-full rounded-md border border-input bg-card px-3 py-2 text-[13px] text-foreground focus-visible:outline-2 focus-visible:outline-ring"
               {...register("notes")}
             />
           </div>
-
-          <p className="rounded-md border border-border-subtle bg-surface-subtle px-3 py-2 font-mono text-[11px] text-muted-foreground">
-            draft_id: {draftId || "sẽ tạo khi mở"}
-          </p>
 
           <DialogFooter className="gap-2 pt-2">
             <Button
               type="button"
               variant="outline"
-              className="min-h-11"
+              className="h-9 rounded-md px-4 text-[13px]"
               onClick={() => setOpen(false)}
               disabled={createMutation.isPending}
             >
@@ -292,7 +290,7 @@ export function GrowerCreateLotDialog({
             </Button>
             <Button
               type="submit"
-              className="min-h-11 min-w-36 gap-2 bg-primary font-bold text-primary-foreground hover:bg-primary-hover"
+              className="h-9 min-w-32 gap-1.5 rounded-md bg-primary px-4 text-[13px] font-medium text-primary-foreground hover:bg-primary-hover"
               disabled={createMutation.isPending}
             >
               {createMutation.isPending ? (

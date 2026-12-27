@@ -8,7 +8,7 @@ export const VIETMAP_STYLE_LABELS: Record<VietMapStyle, string> = {
   lm: "VietMap Sáng (lm)",
 };
 
-export const TRIP_PALETTE = ["#0284C7", "#7C3AED", "#0F766E", "#BE123C"] as const;
+export const TRIP_PALETTE = ["#1f5c3a", "#b7791f", "#1d5b73", "#9b2c2c"] as const;
 
 export const ripenessProfileSchema = z.enum(["soft_ripe", "firm"]);
 export type RipenessProfile = z.infer<typeof ripenessProfileSchema>;

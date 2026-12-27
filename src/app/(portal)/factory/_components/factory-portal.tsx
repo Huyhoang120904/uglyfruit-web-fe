@@ -4,14 +4,13 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
   AlertTriangle,
+  ArrowRight,
   Clock,
   Factory,
   MapPin,
   PackagePlus,
-  Pencil,
   Search,
 } from "lucide-react";
-import { CountingNumber } from "@/components/animate-ui/primitives/texts/counting-number";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -92,69 +91,372 @@ export function FactoryPortal() {
       (sum, lot) => sum + lot.available_weight_kg,
       0,
     );
+    const totalDeclaredKg = allItems.reduce(
+      (sum, lot) => sum + lot.declared_weight_kg,
+      0,
+    );
     const reservedKg = allItems.reduce(
       (sum, lot) =>
         sum + Math.max(0, lot.declared_weight_kg - lot.available_weight_kg),
       0,
     );
+    const reservedPct =
+      totalDeclaredKg > 0
+        ? Math.min(100, Math.round((reservedKg / totalDeclaredKg) * 100))
+        : 0;
+    const xoaiKeoAvailableKg = availableLots
+      .filter((lot) => lot.cultivar === "xoai_keo")
+      .reduce((sum, lot) => sum + lot.available_weight_kg, 0);
+    const xoaiDaiLoanAvailableKg = availableLots
+      .filter((lot) => lot.cultivar === "xoai_dai_loan")
+      .reduce((sum, lot) => sum + lot.available_weight_kg, 0);
     return {
       availableLotsCount: availableLots.length,
       availableTotalKg,
+      totalDeclaredKg,
       reservedKg,
+      reservedPct,
+      xoaiKeoAvailableKg,
+      xoaiDaiLoanAvailableKg,
       processCount: factory?.process_types.length ?? 0,
     };
   }, [allItems, factory?.process_types.length]);
 
   return (
-    <div className="flex flex-col gap-4">
-      {org || factory ? (
-        <section
-          aria-label="Hồ sơ nhà máy tiếp nhận"
-          className="flex flex-col justify-between gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-start"
+    <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_292px]">
+      <div className="min-w-0 space-y-4">
+        <dl
+          aria-label="Chỉ số thu mua nhà máy"
+          className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border-subtle sm:grid-cols-4"
         >
-          <div className="min-w-0 space-y-2">
+          <div className="bg-card px-4 py-3">
+            <dt className="text-[11.5px] font-medium text-muted-foreground">
+              Lô còn khả dụng
+            </dt>
+            <dd className="mt-1 font-heading text-[19px] font-semibold leading-tight tracking-[-0.015em] text-status-ok tabular-nums">
+              {stats.availableLotsCount} lô
+            </dd>
+            <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
+              Trên tổng {allItems.length} lô
+            </p>
+          </div>
+
+          <div className="bg-card px-4 py-3">
+            <dt className="text-[11.5px] font-medium text-muted-foreground">
+              Tổng khối lượng khả dụng
+            </dt>
+            <dd className="mt-1 font-heading text-[19px] font-semibold leading-tight tracking-[-0.015em] text-heading tabular-nums">
+              {formatKg(stats.availableTotalKg)}
+            </dd>
+          </div>
+
+          <div className="bg-card px-4 py-3">
+            <dt className="text-[11.5px] font-medium text-muted-foreground">
+              Đã giữ chỗ
+            </dt>
+            <dd className="mt-1 font-heading text-[19px] font-semibold leading-tight tracking-[-0.015em] text-heading tabular-nums">
+              {formatKg(stats.reservedKg)}
+            </dd>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">
+              Từ các lô đã khai báo
+            </p>
+          </div>
+
+          <div className="bg-card px-4 py-3">
+            <dt className="text-[11.5px] font-medium text-muted-foreground">
+              Dây chuyền xưởng
+            </dt>
+            <dd className="mt-1 font-heading text-[19px] font-semibold leading-tight tracking-[-0.015em] text-heading tabular-nums">
+              {stats.processCount}
+            </dd>
+            <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+              {factory?.process_types
+                .map((p) => PROCESS_LABELS[p] ?? p)
+                .join(" · ") || "Chưa cấu hình"}
+            </p>
+          </div>
+        </dl>
+
+        <section
+          aria-label="Danh sách lô nguyên liệu từ HTX"
+          className="overflow-hidden rounded-lg border border-border bg-card"
+        >
+          <div className="flex flex-col gap-2.5 border-b border-border-subtle px-4 py-2.5 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap items-center gap-2">
-              <Factory
-                className="size-4 shrink-0 text-primary"
-                aria-hidden="true"
-              />
-              <h2 className="font-heading text-base font-extrabold text-heading">
-                {factory?.name ?? org?.name}
-              </h2>
-              {factory ? (
-                <span className="rounded-sm border border-accent-border bg-accent-soft px-2 py-0.5 font-mono text-[10px] font-bold text-accent-ink">
-                  {factory.factory_code}
-                </span>
-              ) : null}
-              {org ? (
-                <span className="rounded-sm border border-status-warn-border bg-status-warn-bg px-2 py-0.5 text-[11px] font-semibold text-status-warn">
-                  {org.is_verified ? "Đã xác minh" : "Chờ xác minh"}
-                </span>
-              ) : null}
+              <div
+                role="group"
+                aria-label="Lọc theo giống xoài"
+                className="inline-flex flex-wrap items-center gap-0.5 rounded-md bg-surface-subtle p-0.5"
+              >
+                {(
+                  [
+                    { value: "all", label: "Tất cả giống" },
+                    { value: "xoai_keo", label: "Xoài Keo" },
+                    { value: "xoai_dai_loan", label: "Xoài Đài Loan" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setCultivarFilter(opt.value)}
+                    aria-pressed={cultivarFilter === opt.value}
+                    className={cn(
+                      "h-7 rounded-[5px] px-2.5 text-xs font-medium transition-colors",
+                      cultivarFilter === opt.value
+                        ? "bg-card text-heading shadow-xs"
+                        : "text-muted-foreground hover:text-heading",
+                    )}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setAvailabilityFilter((prev) =>
+                    prev === "available" ? "all" : "available",
+                  )
+                }
+                aria-pressed={availabilityFilter === "available"}
+                className={cn(
+                  "h-8 rounded-md border px-3 text-xs font-medium transition-colors",
+                  availabilityFilter === "available"
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-card text-muted-foreground hover:bg-surface-subtle hover:text-heading",
+                )}
+              >
+                {availabilityFilter === "available"
+                  ? "Chỉ lô còn khả dụng"
+                  : "Tất cả lô"}
+              </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="size-3.5" aria-hidden="true" />
-                {factory?.province ?? org?.province}
+            <div className="w-full lg:w-56">
+              <Label htmlFor="factory-search" className="sr-only">
+                Tìm mã lô, HTX hoặc tỉnh
+              </Label>
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <Input
+                  id="factory-search"
+                  type="search"
+                  placeholder="Tìm mã lô, HTX, tỉnh…"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="h-8 rounded-md bg-background/60 pl-8 text-[13px]"
+                />
+              </div>
+            </div>
+          </div>
+
+          {lotsQuery.isLoading ? (
+            <div className="space-y-2 p-4">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          ) : lotsQuery.isError ? (
+            <div
+              role="alert"
+              className="flex items-center gap-2 p-5 text-[13px] text-status-err"
+            >
+              <AlertTriangle className="size-4" aria-hidden="true" />
+              <span>
+                Không thể tải danh sách lô:{" "}
+                {lotsQuery.error instanceof Error
+                  ? lotsQuery.error.message
+                  : ""}
               </span>
-              <span className="inline-flex items-center gap-1">
-                <Clock className="size-3.5" aria-hidden="true" />
+            </div>
+          ) : filteredItems.length === 0 ? (
+            <div className="p-8 text-center text-[13px] text-muted-foreground">
+              {allItems.length === 0
+                ? "Hiện chưa có lô xoài nào được HTX khai báo."
+                : "Không tìm thấy lô phù hợp với bộ lọc hiện tại."}
+            </div>
+          ) : (
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Bảng lô nguyên liệu từ nhà vườn"
+              className="overflow-x-auto"
+            >
+              <Table className="min-w-[660px]">
+                <TableCaption className="sr-only">
+                  Bảng danh sách lô từ HTX và giữ chỗ cho nhà máy chế biến.
+                </TableCaption>
+                <TableHeader>
+                  <TableRow className="border-b border-border-subtle bg-surface-subtle/75 hover:bg-surface-subtle/75">
+                    <TableHead
+                      scope="col"
+                      className="px-3.5 py-2 text-[11.5px] font-medium text-muted-foreground"
+                    >
+                      Mã lô &amp; HTX / Vùng
+                    </TableHead>
+                    <TableHead
+                      scope="col"
+                      className="px-3.5 py-2 text-[11.5px] font-medium text-muted-foreground"
+                    >
+                      Giống · Thu hoạch
+                    </TableHead>
+                    <TableHead
+                      scope="col"
+                      className="px-3.5 py-2 text-right text-[11.5px] font-medium text-muted-foreground"
+                    >
+                      Số sọt
+                    </TableHead>
+                    <TableHead
+                      scope="col"
+                      className="px-3.5 py-2 text-right text-[11.5px] font-medium text-muted-foreground"
+                    >
+                      Khả dụng / Khai báo
+                    </TableHead>
+                    <TableHead
+                      scope="col"
+                      className="px-3.5 py-2 text-[11.5px] font-medium text-muted-foreground"
+                    >
+                      Trạng thái
+                    </TableHead>
+                    <TableHead
+                      scope="col"
+                      className="px-3.5 py-2 text-right text-[11.5px] font-medium text-muted-foreground"
+                    >
+                      Thao tác
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredItems.map((lot) => {
+                    const disabledReserve =
+                      !canReserve || lot.available_weight_kg <= 0;
+
+                    return (
+                      <TableRow
+                        key={lot.id}
+                        className="border-b border-border-subtle bg-card transition-colors hover:bg-surface-subtle/60"
+                      >
+                        <TableCell className="px-3.5 py-2.5">
+                          <span className="block font-mono text-[12.5px] font-semibold text-heading tabular-nums">
+                            {lot.lot_code}
+                          </span>
+                          <span className="block text-[11.5px] text-muted-foreground">
+                            {lot.farm_name}, {lot.province}
+                          </span>
+                        </TableCell>
+                        <TableCell className="px-3.5 py-2.5">
+                          <span className="block text-[13px] font-medium text-foreground">
+                            {CULTIVAR_LABELS[lot.cultivar]}
+                          </span>
+                          <span className="block text-[11.5px] text-muted-foreground tabular-nums">
+                            {formatDateVi(lot.harvest_date)}
+                          </span>
+                        </TableCell>
+                        <TableCell className="px-3.5 py-2.5 text-right text-[13px] tabular-nums">
+                          {lot.crates_total} sọt
+                        </TableCell>
+                        <TableCell className="px-3.5 py-2.5 text-right text-[13px] tabular-nums">
+                          <span className="font-semibold text-status-ok">
+                            {formatKg(lot.available_weight_kg)}
+                          </span>
+                          <span className="block text-[11.5px] text-muted-foreground">
+                            / {formatKg(lot.declared_weight_kg)}
+                          </span>
+                        </TableCell>
+                        <TableCell className="px-3.5 py-2.5">
+                          <LotStatusBadge status={lot.status} />
+                        </TableCell>
+                        <TableCell className="px-3.5 py-2.5 text-right">
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={disabledReserve}
+                            onClick={() => setReserveTarget(lot)}
+                            className="h-7 gap-1 rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground hover:bg-primary-hover disabled:opacity-45"
+                          >
+                            <PackagePlus
+                              className="size-3"
+                              aria-hidden="true"
+                            />
+                            <span>Giữ chỗ</span>
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </section>
+      </div>
+
+      <aside
+        aria-label="Thông tin tiếp nhận và nguồn cung"
+        className="space-y-3.5 xl:sticky xl:top-16"
+      >
+        <section className="space-y-3 rounded-lg border border-border bg-card p-4">
+          <div className="flex items-start gap-2">
+            <Factory
+              className="mt-0.5 size-4 shrink-0 text-primary"
+              aria-hidden="true"
+            />
+            <div className="min-w-0 space-y-1">
+              <h2 className="font-heading text-[13px] font-semibold leading-snug text-heading">
+                {factory?.name ?? org?.name ?? "Hồ sơ tiếp nhận"}
+              </h2>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {factory ? (
+                  <span className="font-mono text-[11px] text-muted-foreground">
+                    {factory.factory_code}
+                  </span>
+                ) : null}
+                {org ? (
+                  <span
+                    className={cn(
+                      "rounded-full border px-2 py-0.5 text-[10.5px] font-medium",
+                      org.is_verified
+                        ? "border-status-ok-border bg-status-ok-bg text-status-ok"
+                        : "border-status-warn-border bg-status-warn-bg text-status-warn",
+                    )}
+                  >
+                    {org.is_verified ? "Đã xác minh" : "Chờ xác minh"}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-1.5 border-t border-border-subtle pt-2.5 text-xs text-muted-foreground">
+            {factory?.province ?? org?.province ? (
+              <p className="flex items-center gap-1.5">
+                <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>{factory?.province ?? org?.province}</span>
+              </p>
+            ) : null}
+            <p className="flex items-center gap-1.5">
+              <Clock className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>
                 Cắt → nhận tối đa:{" "}
-                <strong className="text-heading">
+                <strong className="font-medium text-heading tabular-nums">
                   {factory?.max_harvest_to_receiving_hours != null
                     ? `${factory.max_harvest_to_receiving_hours} giờ`
                     : "Chờ xác nhận"}
                 </strong>
               </span>
-            </div>
+            </p>
+          </div>
 
-            {factory ? (
+          {factory ? (
+            <div className="space-y-2 border-t border-border-subtle pt-2.5">
               <div className="flex flex-wrap gap-1.5">
                 {factory.process_types.map((proc) => (
                   <span
                     key={proc}
-                    className="rounded-sm border border-border bg-surface-subtle px-2 py-0.5 text-[11px] font-semibold text-heading"
+                    className="rounded-full border border-border bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-heading"
                   >
                     {PROCESS_LABELS[proc] ?? proc}
                   </span>
@@ -162,274 +464,72 @@ export function FactoryPortal() {
                 {factory.accepted_cultivars.map((cult) => (
                   <span
                     key={cult}
-                    className="rounded-sm border border-accent-border bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-ink"
+                    className="rounded-full border border-accent-border bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent-ink"
                   >
                     {CULTIVAR_LABELS[cult]}
                   </span>
                 ))}
-                {factory.receiving_windows.map((win, idx) => (
-                  <span
-                    key={`${win.day_range}-${win.start}-${idx}`}
-                    className="rounded-sm border border-border-subtle bg-card px-2 py-0.5 font-mono text-[10px] text-muted-foreground tabular-nums"
-                  >
-                    {win.day_range} {win.start}–{win.end}
-                  </span>
-                ))}
               </div>
-            ) : null}
-          </div>
+              {factory.receiving_windows.length > 0 ? (
+                <ul className="space-y-0.5 text-[11px] text-muted-foreground tabular-nums">
+                  {factory.receiving_windows.map((win, idx) => (
+                    <li key={`${win.day_range}-${win.start}-${idx}`}>
+                      {win.day_range}: {win.start}–{win.end}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
 
-          <Button asChild variant="outline" className="h-9 shrink-0 gap-1.5 text-xs">
-            <Link href="/onboarding?mode=edit">
-              <Pencil className="size-3.5" aria-hidden="true" />
-              <span>Sửa hồ sơ xưởng</span>
-            </Link>
-          </Button>
+          <Link
+            href="/organization"
+            className="inline-flex items-center gap-1 border-t border-border-subtle pt-2.5 text-xs font-medium text-primary hover:underline"
+          >
+            <span>Cập nhật hồ sơ xưởng</span>
+            <ArrowRight className="size-3" aria-hidden="true" />
+          </Link>
         </section>
-      ) : null}
 
-      <p className="max-w-[70ch] text-sm text-muted-foreground">
-        Hiển thị trực tiếp các lô nguyên liệu thật do HTX khai báo trên
-        PostgreSQL. Khối lượng giữ chỗ được khóa giao dịch an toàn bằng{" "}
-        <code className="font-mono text-xs text-heading">SELECT FOR UPDATE</code>.
-      </p>
+        <section className="space-y-2.5 rounded-lg border border-border bg-card p-4">
+          <h2 className="font-heading text-[13px] font-semibold text-heading">
+            Nguồn cung khả dụng theo giống
+          </h2>
 
-      <dl
-        aria-label="Chỉ số thu mua nhà máy"
-        className="grid grid-cols-2 gap-3.5 lg:grid-cols-4"
-      >
-        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
-          <dt className="text-xs font-semibold text-muted-foreground">
-            Lô còn khả dụng
-          </dt>
-          <dd className="mt-1 font-mono text-[26px] font-bold leading-tight text-status-ok tabular-nums">
-            <CountingNumber number={stats.availableLotsCount} initiallyStable />{" "}
-            lô
-          </dd>
-          <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-            Trên tổng {allItems.length} lô thật
-          </p>
-        </div>
+          <dl className="space-y-1.5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <dt className="text-muted-foreground">Xoài Keo</dt>
+              <dd className="font-semibold text-status-ok tabular-nums">
+                {formatKg(stats.xoaiKeoAvailableKg)}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <dt className="text-muted-foreground">Xoài Đài Loan</dt>
+              <dd className="font-semibold text-status-ok tabular-nums">
+                {formatKg(stats.xoaiDaiLoanAvailableKg)}
+              </dd>
+            </div>
+          </dl>
 
-        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
-          <dt className="text-xs font-semibold text-muted-foreground">
-            Tổng khối lượng khả dụng
-          </dt>
-          <dd className="mt-1 font-mono text-[26px] font-bold leading-tight text-heading tabular-nums">
-            {formatKg(stats.availableTotalKg)}
-          </dd>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Sẵn sàng giữ chỗ
-          </p>
-        </div>
-
-        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
-          <dt className="text-xs font-semibold text-muted-foreground">
-            Đã giữ chỗ
-          </dt>
-          <dd className="mt-1 font-mono text-[26px] font-bold leading-tight text-primary tabular-nums">
-            {formatKg(stats.reservedKg)}
-          </dd>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Khóa giao dịch PostgreSQL
-          </p>
-        </div>
-
-        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
-          <dt className="text-xs font-semibold text-muted-foreground">
-            Dây chuyền xưởng
-          </dt>
-          <dd className="mt-1 font-mono text-[26px] font-bold leading-tight text-heading tabular-nums">
-            {stats.processCount}
-          </dd>
-          <p className="mt-0.5 truncate text-xs text-muted-foreground">
-            {factory?.process_types
-              .map((p) => PROCESS_LABELS[p] ?? p)
-              .join(" · ") || "Chưa cấu hình"}
-          </p>
-        </div>
-      </dl>
-
-      <section
-        aria-label="Danh sách lô nguyên liệu từ HTX"
-        className="overflow-hidden rounded-lg border border-border bg-card"
-      >
-        <div className="flex flex-col gap-3 border-b border-border-subtle bg-surface-subtle p-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-2">
-            {(
-              [
-                { value: "all", label: "Tất cả giống" },
-                { value: "xoai_keo", label: "Xoài Keo" },
-                { value: "xoai_dai_loan", label: "Xoài Đài Loan" },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => setCultivarFilter(opt.value)}
-                className={cn(
-                  "min-h-9 rounded-md border px-3 text-xs font-bold transition-colors",
-                  cultivarFilter === opt.value
-                    ? "border-sidebar bg-sidebar text-white"
-                    : "border-border bg-card text-heading hover:bg-accent-soft",
-                )}
-              >
-                {opt.label}
-              </button>
-            ))}
-
-            <button
-              type="button"
-              onClick={() =>
-                setAvailabilityFilter((prev) =>
-                  prev === "available" ? "all" : "available",
-                )
-              }
-              className={cn(
-                "min-h-9 rounded-md border px-3 text-xs font-bold transition-colors",
-                availabilityFilter === "available"
-                  ? "border-primary bg-accent-soft text-accent-ink"
-                  : "border-border bg-card text-muted-foreground hover:bg-surface-subtle",
-              )}
-            >
-              {availabilityFilter === "available"
-                ? "Đang lọc: Còn khả dụng"
-                : "Hiển thị cả lô đã hết"}
-            </button>
-          </div>
-
-          <div className="w-full lg:w-72">
-            <Label htmlFor="factory-search" className="sr-only">
-              Tìm mã lô, HTX hoặc tỉnh
-            </Label>
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <Input
-                id="factory-search"
-                type="search"
-                placeholder="Tìm mã lô, HTX, tỉnh…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="min-h-10 bg-card pl-9 text-sm"
+          <div className="space-y-1.5 border-t border-border-subtle pt-2.5">
+            <div className="flex items-baseline justify-between text-xs">
+              <span className="text-muted-foreground">Tỷ lệ đã giữ chỗ</span>
+              <span className="font-semibold text-heading tabular-nums">
+                {stats.reservedPct}%
+              </span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-subtle">
+              <div
+                className="h-full rounded-full bg-primary transition-all"
+                style={{ width: `${stats.reservedPct}%` }}
               />
             </div>
+            <p className="text-[11px] text-muted-foreground tabular-nums">
+              {formatKg(stats.reservedKg)} / {formatKg(stats.totalDeclaredKg)}
+            </p>
           </div>
-        </div>
-
-        {lotsQuery.isLoading ? (
-          <div className="space-y-2 p-4">
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-          </div>
-        ) : lotsQuery.isError ? (
-          <div
-            role="alert"
-            className="flex items-center gap-2 p-6 text-sm text-status-err"
-          >
-            <AlertTriangle className="size-4" aria-hidden="true" />
-            <span>
-              Không thể tải dữ liệu lô từ backend:{" "}
-              {lotsQuery.error instanceof Error ? lotsQuery.error.message : ""}
-            </span>
-          </div>
-        ) : filteredItems.length === 0 ? (
-          <div className="p-10 text-center text-sm text-muted-foreground">
-            {allItems.length === 0
-              ? "Hiện chưa có lô xoài nào được HTX khai báo trong hệ thống."
-              : "Không tìm thấy lô phù hợp với bộ lọc hiện tại."}
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <Table className="min-w-[820px]">
-              <TableCaption className="sr-only">
-                Bảng danh sách lô thật từ HTX và giữ chỗ cho nhà máy chế biến.
-              </TableCaption>
-              <TableHeader>
-                <TableRow className="border-b border-border bg-surface-subtle hover:bg-surface-subtle">
-                  <TableHead scope="col" className="px-4 py-2.5 text-[11px] font-bold uppercase text-muted-foreground">
-                    Mã lô &amp; HTX / Vùng
-                  </TableHead>
-                  <TableHead scope="col" className="px-4 py-2.5 text-[11px] font-bold uppercase text-muted-foreground">
-                    Giống xoài
-                  </TableHead>
-                  <TableHead scope="col" className="px-4 py-2.5 text-[11px] font-bold uppercase text-muted-foreground">
-                    Ngày thu hoạch
-                  </TableHead>
-                  <TableHead scope="col" className="px-4 py-2.5 text-right text-[11px] font-bold uppercase text-muted-foreground">
-                    Số sọt
-                  </TableHead>
-                  <TableHead scope="col" className="px-4 py-2.5 text-right text-[11px] font-bold uppercase text-muted-foreground">
-                    Khả dụng / Khai báo
-                  </TableHead>
-                  <TableHead scope="col" className="px-4 py-2.5 text-[11px] font-bold uppercase text-muted-foreground">
-                    Trạng thái
-                  </TableHead>
-                  <TableHead scope="col" className="px-4 py-2.5 text-right text-[11px] font-bold uppercase text-muted-foreground">
-                    Thao tác
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredItems.map((lot) => {
-                  const disabledReserve =
-                    !canReserve || lot.available_weight_kg <= 0;
-
-                  return (
-                    <TableRow
-                      key={lot.id}
-                      className="border-b border-border-subtle bg-card hover:bg-surface-subtle"
-                    >
-                      <TableCell className="px-4 py-3">
-                        <span className="block font-mono text-[13px] font-bold text-heading tabular-nums">
-                          {lot.lot_code}
-                        </span>
-                        <span className="block text-xs text-muted-foreground">
-                          {lot.farm_name}, {lot.province}
-                        </span>
-                      </TableCell>
-                      <TableCell className="px-4 py-3 text-sm font-semibold text-foreground">
-                        {CULTIVAR_LABELS[lot.cultivar]}
-                      </TableCell>
-                      <TableCell className="px-4 py-3 font-mono text-xs text-muted-foreground tabular-nums">
-                        {formatDateVi(lot.harvest_date)}
-                      </TableCell>
-                      <TableCell className="px-4 py-3 text-right font-mono text-sm tabular-nums">
-                        {lot.crates_total} sọt
-                      </TableCell>
-                      <TableCell className="px-4 py-3 text-right font-mono text-sm tabular-nums">
-                        <span className="font-bold text-status-ok">
-                          {formatKg(lot.available_weight_kg)}
-                        </span>
-                        <span className="block text-xs text-muted-foreground">
-                          / {formatKg(lot.declared_weight_kg)}
-                        </span>
-                      </TableCell>
-                      <TableCell className="px-4 py-3">
-                        <LotStatusBadge status={lot.status} />
-                      </TableCell>
-                      <TableCell className="px-4 py-3 text-right">
-                        <Button
-                          type="button"
-                          size="sm"
-                          disabled={disabledReserve}
-                          onClick={() => setReserveTarget(lot)}
-                          className="min-h-9 gap-1.5 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
-                        >
-                          <PackagePlus className="size-3.5" aria-hidden="true" />
-                          <span>Giữ chỗ</span>
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-      </section>
+        </section>
+      </aside>
 
       <ReserveLotDialog
         lot={reserveTarget}

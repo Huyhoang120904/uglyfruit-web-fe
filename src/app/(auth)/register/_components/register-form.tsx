@@ -5,10 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
-import { Eye, EyeOff, Info, Loader2, UserPlus } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { roles } from "@/app/_components/registration-links";
 import {
   registerFormSchema,
@@ -27,22 +24,30 @@ function passwordStrength(value: string): {
   barClass: string;
   widthClass: string;
 } {
-  if (!value) return { label: "", barClass: "bg-border", widthClass: "w-0" };
+  if (!value) return { label: "", barClass: "bg-[#d5d7c7]", widthClass: "w-0" };
   let score = 0;
   if (value.length >= 8) score += 1;
   if (value.length >= 12) score += 1;
   if (/[A-Z]/.test(value) && /[a-z]/.test(value)) score += 1;
   if (/\d/.test(value) || /[^A-Za-z0-9]/.test(value)) score += 1;
   if (score <= 1) {
-    return { label: "Yếu", barClass: "bg-status-err-bar", widthClass: "w-1/4" };
+    return { label: "Yếu", barClass: "bg-[#b83227]", widthClass: "w-1/4" };
   }
   if (score === 2) {
-    return { label: "Trung bình", barClass: "bg-status-warn", widthClass: "w-2/4" };
+    return {
+      label: "Trung bình",
+      barClass: "bg-[#b78228]",
+      widthClass: "w-2/4",
+    };
   }
   if (score === 3) {
-    return { label: "Khá mạnh", barClass: "bg-primary", widthClass: "w-3/4" };
+    return {
+      label: "Khá mạnh",
+      barClass: "bg-[#4f7748]",
+      widthClass: "w-3/4",
+    };
   }
-  return { label: "Mạnh", barClass: "bg-status-ok", widthClass: "w-full" };
+  return { label: "Mạnh", barClass: "bg-[#1f3326]", widthClass: "w-full" };
 }
 
 export function RegisterForm() {
@@ -92,54 +97,63 @@ function RoleForm({ initialRole }: { initialRole: RegisterRole }) {
   }
 
   return (
-    <div className="w-full max-w-md space-y-5 rounded-lg border border-border bg-card p-6 sm:p-8">
-      <div className="space-y-1.5">
-        <div className="inline-flex items-center rounded-sm border border-accent-border bg-accent-soft px-2 py-0.5 font-mono text-[11px] font-bold text-accent-ink">
-          Bước 1/2 · Tạo tài khoản
-        </div>
-        <h1 className="font-heading text-2xl font-extrabold tracking-[-0.02em] text-heading">
-          Đăng ký đối tác UglyFruit
+    <div className="w-full space-y-6">
+      <div>
+        <h1 className="auth-heading text-[2rem] leading-[1.15] sm:text-[2.25rem]">
+          Tạo tài khoản
         </h1>
-        <p className="text-sm text-muted-foreground">
-          Sau khi tạo tài khoản, bạn sẽ khai báo hồ sơ tổ chức và điểm gom hoặc
-          nhà máy để bắt đầu vận hành.
+        <p className="mt-2 text-[15px] leading-relaxed text-[#4e5b4e]">
+          Hoàn tất thông tin cơ bản để mở hồ sơ vựa hoặc nhà máy ở bước sau.
         </p>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-        <fieldset className="grid grid-cols-2 gap-3">
-          <legend className="sr-only">Chọn vai trò tự đăng ký</legend>
-          {roles.map(({ value, label, Icon }) => (
-            <label key={value} className="cursor-pointer">
-              <input
-                type="radio"
-                value={value}
-                {...register("role")}
-                className="peer sr-only"
-              />
-              <span className="flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-md border border-border bg-surface-subtle px-2 py-3 text-center text-sm font-semibold text-heading transition-colors peer-checked:border-primary peer-checked:bg-accent-soft peer-checked:text-accent-ink peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
-                <Icon className="size-5" aria-hidden="true" />
-                <span>{label}</span>
-                <span className="font-mono text-[10px] font-normal text-muted-foreground">
-                  {value === "grower" ? "grower" : "factory_buyer"}
+        <fieldset>
+          <legend className="mb-1.5 block text-[13.5px] font-medium text-[#2c3a2f]">
+            Vai trò tài khoản
+          </legend>
+          <div className="grid grid-cols-2 rounded-full border border-[#d5d7c7] bg-[#ebe8dc] p-1">
+            {roles.map(({ value, label }) => (
+              <label key={value} className="cursor-pointer">
+                <input
+                  type="radio"
+                  value={value}
+                  {...register("role")}
+                  className="peer sr-only"
+                />
+                <span className="flex h-10 items-center justify-center rounded-full px-3 text-[14px] font-medium text-[#4e5b4e] transition-[background-color,color,box-shadow] duration-150 hover:text-[#1d2a20] peer-checked:bg-[#fffdf9] peer-checked:font-semibold peer-checked:text-[#1d2a20] peer-checked:shadow-[0_1px_3px_rgba(29,42,32,0.12)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#1f3326]">
+                  {label}
                 </span>
-              </span>
-            </label>
-          ))}
+              </label>
+            ))}
+          </div>
+          <p className="mt-2 text-[13px] leading-snug text-[#5d695c]">
+            {isFactoryBuyer
+              ? "Theo dõi lô xoài sẵn có và giữ chỗ khối lượng cho xưởng."
+              : "Khai báo lô xoài và quản lý điểm gom của vựa hoặc HTX."}
+          </p>
         </fieldset>
 
         <div className="space-y-1.5">
-          <Label htmlFor="reg-name">
+          <label
+            htmlFor="reg-name"
+            className="block text-[13.5px] font-medium text-[#2c3a2f]"
+          >
             {isFactoryBuyer
               ? "Họ tên người phụ trách thu mua"
               : "Họ tên chủ vựa / đại diện HTX"}
-          </Label>
-          <Input
+          </label>
+          <input
             id="reg-name"
+            type="text"
             autoComplete="name"
-            placeholder={isFactoryBuyer ? "VD: Phạm Thu Hà" : "VD: Nguyễn Văn Bảy"}
-            className="min-h-11 rounded-md"
-            aria-invalid={Boolean(errors.full_name)}
+            enterKeyHint="next"
+            required
+            placeholder={
+              isFactoryBuyer ? "VD: Phạm Thu Hà" : "VD: Nguyễn Văn Bảy"
+            }
+            className="auth-input w-full px-3.5 text-[15px]"
+            aria-invalid={errors.full_name ? "true" : "false"}
             aria-describedby={errors.full_name ? "reg-name-error" : undefined}
             {...register("full_name")}
           />
@@ -147,7 +161,7 @@ function RoleForm({ initialRole }: { initialRole: RegisterRole }) {
             <p
               id="reg-name-error"
               role="alert"
-              className="text-xs font-medium text-destructive"
+              className="text-[13px] font-medium text-[#991f17]"
             >
               {errors.full_name.message}
             </p>
@@ -155,17 +169,22 @@ function RoleForm({ initialRole }: { initialRole: RegisterRole }) {
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="reg-phone">
+          <label
+            htmlFor="reg-phone"
+            className="block text-[13.5px] font-medium text-[#2c3a2f]"
+          >
             Số điện thoại liên hệ{" "}
-            <span className="font-normal text-muted-foreground">(tùy chọn)</span>
-          </Label>
-          <Input
+            <span className="font-normal text-[#5d695c]">(tùy chọn)</span>
+          </label>
+          <input
             id="reg-phone"
             type="tel"
             autoComplete="tel"
+            inputMode="tel"
+            enterKeyHint="next"
             placeholder="090x xxx xxx"
-            className="min-h-11 rounded-md font-mono tabular-nums"
-            aria-invalid={Boolean(errors.phone)}
+            className="auth-input w-full px-3.5 text-[15px] tabular-nums"
+            aria-invalid={errors.phone ? "true" : "false"}
             aria-describedby={errors.phone ? "reg-phone-error" : undefined}
             {...register("phone")}
           />
@@ -173,7 +192,7 @@ function RoleForm({ initialRole }: { initialRole: RegisterRole }) {
             <p
               id="reg-phone-error"
               role="alert"
-              className="text-xs font-medium text-destructive"
+              className="text-[13px] font-medium text-[#991f17]"
             >
               {errors.phone.message}
             </p>
@@ -181,14 +200,24 @@ function RoleForm({ initialRole }: { initialRole: RegisterRole }) {
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="reg-email">Email đăng nhập</Label>
-          <Input
+          <label
+            htmlFor="reg-email"
+            className="block text-[13.5px] font-medium text-[#2c3a2f]"
+          >
+            Email đăng nhập
+          </label>
+          <input
             id="reg-email"
             type="email"
             autoComplete="email"
+            inputMode="email"
+            spellCheck={false}
+            autoCapitalize="none"
+            enterKeyHint="next"
+            required
             placeholder="ten@donvi.vn"
-            className="min-h-11 rounded-md"
-            aria-invalid={Boolean(errors.email)}
+            className="auth-input w-full px-3.5 text-[15px]"
+            aria-invalid={errors.email ? "true" : "false"}
             aria-describedby={errors.email ? "reg-email-error" : undefined}
             {...register("email")}
           />
@@ -196,7 +225,7 @@ function RoleForm({ initialRole }: { initialRole: RegisterRole }) {
             <p
               id="reg-email-error"
               role="alert"
-              className="text-xs font-medium text-destructive"
+              className="text-[13px] font-medium text-[#991f17]"
             >
               {errors.email.message}
             </p>
@@ -204,15 +233,22 @@ function RoleForm({ initialRole }: { initialRole: RegisterRole }) {
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="reg-password">Mật khẩu (tối thiểu 8 ký tự)</Label>
+          <label
+            htmlFor="reg-password"
+            className="block text-[13.5px] font-medium text-[#2c3a2f]"
+          >
+            Mật khẩu (tối thiểu 8 ký tự)
+          </label>
           <div className="relative">
-            <Input
+            <input
               id="reg-password"
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
+              enterKeyHint="done"
+              required
               placeholder="Tạo mật khẩu an toàn"
-              className="min-h-11 rounded-md pr-11"
-              aria-invalid={Boolean(errors.password)}
+              className="auth-input w-full pr-11 pl-3.5 text-[15px]"
+              aria-invalid={errors.password ? "true" : "false"}
               aria-describedby={
                 errors.password ? "reg-password-error" : undefined
               }
@@ -222,7 +258,8 @@ function RoleForm({ initialRole }: { initialRole: RegisterRole }) {
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-              className="absolute top-1/2 right-1 flex size-9 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-subtle hover:text-heading"
+              aria-pressed={showPassword}
+              className="absolute top-1/2 right-1.5 flex size-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#4e5b4e] transition-colors hover:bg-[#efede3] hover:text-[#1d2a20]"
             >
               {showPassword ? (
                 <EyeOff className="size-4" aria-hidden="true" />
@@ -233,12 +270,12 @@ function RoleForm({ initialRole }: { initialRole: RegisterRole }) {
           </div>
           {watchedPassword ? (
             <div className="flex items-center gap-2 pt-0.5">
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-border-subtle">
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#e3e0d3]">
                 <div
-                  className={`h-full transition-all ${strength.barClass} ${strength.widthClass}`}
+                  className={`h-full transition-all duration-200 ${strength.barClass} ${strength.widthClass}`}
                 />
               </div>
-              <span className="font-mono text-[11px] font-semibold text-muted-foreground">
+              <span className="text-xs font-medium text-[#4e5b4e]">
                 {strength.label}
               </span>
             </div>
@@ -247,17 +284,17 @@ function RoleForm({ initialRole }: { initialRole: RegisterRole }) {
             <p
               id="reg-password-error"
               role="alert"
-              className="text-xs font-medium text-destructive"
+              className="text-[13px] font-medium text-[#991f17]"
             >
               {errors.password.message}
             </p>
           ) : null}
         </div>
 
-        <Button
+        <button
           type="submit"
           disabled={registerMutation.isPending}
-          className="min-h-11 w-full gap-2 rounded-md bg-primary text-sm font-bold text-primary-foreground hover:bg-primary-hover"
+          className="mt-1 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#1f3326] px-6 text-[15px] font-semibold text-[#fffdf8] transition-[background-color,transform] duration-150 hover:bg-[#15241b] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
         >
           {registerMutation.isPending ? (
             <>
@@ -265,32 +302,22 @@ function RoleForm({ initialRole }: { initialRole: RegisterRole }) {
               <span>Đang tạo tài khoản…</span>
             </>
           ) : (
-            <>
-              <UserPlus className="size-4" aria-hidden="true" />
-              <span>Tạo tài khoản &amp; tiếp tục thiết lập</span>
-            </>
+            "Tạo tài khoản"
           )}
-        </Button>
+        </button>
       </form>
 
-      <div className="flex items-start gap-2 rounded-md border border-border-subtle bg-surface-subtle p-3 text-xs leading-relaxed text-muted-foreground">
-        <Info className="mt-0.5 size-4 shrink-0 text-accent-ink" aria-hidden="true" />
-        <span>
-          Tài khoản <strong className="text-heading">Kiểm định QC/QA (factory_kcs)</strong>{" "}
-          và <strong className="text-heading">Quản trị viên</strong> do quản trị
-          hệ thống cấp trực tiếp để đảm bảo phân quyền theo đúng nhà máy.
-        </span>
+      <div className="border-t border-[#d5d7c7] pt-5">
+        <p className="text-center text-[14.5px] text-[#4e5b4e]">
+          Đã có tài khoản?{" "}
+          <Link
+            href="/login"
+            className="font-semibold text-[#1d2a20] underline decoration-[#b78228] decoration-[1.5px] underline-offset-4 transition-colors hover:text-[#121f17] hover:decoration-[#1d2a20]"
+          >
+            Đăng nhập
+          </Link>
+        </p>
       </div>
-
-      <p className="text-center text-sm text-muted-foreground">
-        Đã có tài khoản?{" "}
-        <Link
-          href="/login"
-          className="font-bold text-primary hover:text-primary-hover hover:underline"
-        >
-          Đăng nhập
-        </Link>
-      </p>
     </div>
   );
 }

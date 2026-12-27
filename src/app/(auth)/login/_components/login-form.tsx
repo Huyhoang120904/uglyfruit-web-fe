@@ -1,14 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Eye, EyeOff, Loader2, LogIn } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { canRoleAccessPath, defaultPortalForRole } from "@/lib/roles";
 import { loginFormSchema, type LoginFormValues } from "@/app/(auth)/_schemas";
 import { useLogin } from "@/app/(auth)/_queries";
@@ -20,6 +17,8 @@ export function LoginForm() {
   const emailParam = searchParams.get("email") ?? "";
 
   const [showPassword, setShowPassword] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [capsLockOn, setCapsLockOn] = useState(false);
   const loginMutation = useLogin();
 
   const {
@@ -36,7 +35,12 @@ export function LoginForm() {
     },
   });
 
+  function handlePasswordKeyState(event: KeyboardEvent<HTMLInputElement>) {
+    setCapsLockOn(event.getModifierState("CapsLock"));
+  }
+
   async function onSubmit(values: LoginFormValues) {
+    setSubmitError(null);
     try {
       const user = await loginMutation.mutateAsync(values);
       if (!user.onboarding_completed) {
@@ -53,41 +57,69 @@ export function LoginForm() {
           : defaultPortalForRole(user.role);
       router.replace(safeNext);
       router.refresh();
-    } catch {
-      // Lỗi đã hiển thị qua toast
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error
+          ? error.message
+          : "Email hoặc mật khẩu chưa đúng. Vui lòng kiểm tra lại.",
+      );
     }
   }
 
   return (
-    <div className="w-full max-w-md space-y-6 rounded-lg border border-border bg-card p-6 sm:p-8">
-      <div className="space-y-1.5">
-        <h1 className="font-heading text-2xl font-extrabold tracking-[-0.02em] text-heading">
+    <div className="w-full space-y-7">
+      <div>
+        <h1 className="auth-heading text-[2rem] leading-[1.15] sm:text-[2.25rem]">
           Đăng nhập
         </h1>
-        <p className="text-sm text-muted-foreground">
-          Đăng nhập bằng email và mật khẩu tài khoản HTX, Kiểm định QC/QA hoặc
-          Nhà máy.
+        <p className="mt-2 text-[15px] leading-relaxed text-[#4e5b4e] text-pretty">
+          Nhập email và mật khẩu để vào cổng làm việc.
         </p>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
+        {submitError ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-[10px] border border-[#e5b8ad] bg-[#fdf1ee] px-3.5 py-3 text-[13.5px] leading-snug text-[#8f2618]"
+          >
+            <AlertCircle
+              className="mt-0.5 size-4 shrink-0"
+              aria-hidden="true"
+            />
+            <span>{submitError}</span>
+          </div>
+        ) : null}
+
         <div className="space-y-1.5">
-          <Label htmlFor="login-email">Email</Label>
-          <Input
+          <label
+            htmlFor="login-email"
+            className="block text-[13.5px] font-medium text-[#2c3a2f]"
+          >
+            Email
+          </label>
+          <input
             id="login-email"
             type="email"
-            autoComplete="email"
+            autoComplete="username"
+            inputMode="email"
+            spellCheck={false}
+            autoCapitalize="none"
+            enterKeyHint="next"
+            required
             placeholder="ten@donvi.vn"
-            className="min-h-11 rounded-md"
-            aria-invalid={Boolean(errors.email)}
+            className="auth-input w-full px-3.5 text-[15px]"
+            aria-invalid={errors.email ? "true" : "false"}
             aria-describedby={errors.email ? "login-email-error" : undefined}
-            {...register("email")}
+            {...register("email", {
+              onChange: () => setSubmitError(null),
+            })}
           />
           {errors.email ? (
             <p
               id="login-email-error"
               role="alert"
-              className="text-xs font-medium text-destructive"
+              className="text-[13px] font-medium text-[#991f17]"
             >
               {errors.email.message}
             </p>
@@ -95,25 +127,44 @@ export function LoginForm() {
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="login-password">Mật khẩu</Label>
+          <div className="flex items-center justify-between gap-3">
+            <label
+              htmlFor="login-password"
+              className="block text-[13.5px] font-medium text-[#2c3a2f]"
+            >
+              Mật khẩu
+            </label>
+            {capsLockOn ? (
+              <span className="text-xs font-medium text-[#8f6214]">
+                Đang bật Caps Lock
+              </span>
+            ) : null}
+          </div>
           <div className="relative">
-            <Input
+            <input
               id="login-password"
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
+              enterKeyHint="done"
+              required
               placeholder="Nhập mật khẩu"
-              className="min-h-11 rounded-md pr-11"
-              aria-invalid={Boolean(errors.password)}
+              className="auth-input w-full pr-11 pl-3.5 text-[15px]"
+              aria-invalid={errors.password ? "true" : "false"}
               aria-describedby={
                 errors.password ? "login-password-error" : undefined
               }
-              {...register("password")}
+              onKeyUp={handlePasswordKeyState}
+              onKeyDown={handlePasswordKeyState}
+              {...register("password", {
+                onChange: () => setSubmitError(null),
+              })}
             />
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-              className="absolute top-1/2 right-1 flex size-9 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-subtle hover:text-heading"
+              aria-pressed={showPassword}
+              className="absolute top-1/2 right-1.5 flex size-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#4e5b4e] transition-colors hover:bg-[#efede3] hover:text-[#1d2a20]"
             >
               {showPassword ? (
                 <EyeOff className="size-4" aria-hidden="true" />
@@ -126,41 +177,40 @@ export function LoginForm() {
             <p
               id="login-password-error"
               role="alert"
-              className="text-xs font-medium text-destructive"
+              className="text-[13px] font-medium text-[#991f17]"
             >
               {errors.password.message}
             </p>
           ) : null}
         </div>
 
-        <Button
+        <button
           type="submit"
           disabled={loginMutation.isPending}
-          className="min-h-11 w-full gap-2 rounded-md bg-primary text-sm font-bold text-primary-foreground hover:bg-primary-hover"
+          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#1f3326] px-6 text-[15px] font-semibold text-[#fffdf8] transition-[background-color,transform] duration-150 hover:bg-[#15241b] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loginMutation.isPending ? (
             <>
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              <span>Đang xác thực…</span>
+              <span>Đang đăng nhập…</span>
             </>
           ) : (
-            <>
-              <LogIn className="size-4" aria-hidden="true" />
-              <span>Đăng nhập</span>
-            </>
+            "Đăng nhập"
           )}
-        </Button>
+        </button>
       </form>
 
-      <p className="text-center text-sm text-muted-foreground">
-        Chưa có tài khoản?{" "}
-        <Link
-          href="/register"
-          className="font-bold text-primary hover:text-primary-hover hover:underline"
-        >
-          Đăng ký tài khoản HTX / Nhà máy
-        </Link>
-      </p>
+      <div className="border-t border-[#d5d7c7] pt-6">
+        <p className="text-center text-[14.5px] text-[#4e5b4e]">
+          Chưa có tài khoản?{" "}
+          <Link
+            href="/register"
+            className="font-semibold text-[#1d2a20] underline decoration-[#b78228] decoration-[1.5px] underline-offset-4 transition-colors hover:text-[#121f17] hover:decoration-[#1d2a20]"
+          >
+            Tạo tài khoản mới
+          </Link>
+        </p>
+      </div>
     </div>
   );
 }

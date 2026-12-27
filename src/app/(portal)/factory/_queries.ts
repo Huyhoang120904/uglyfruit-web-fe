@@ -30,7 +30,7 @@ export function useReserveLotWeight() {
       toast.success(
         `Đã giữ chỗ ${variables.weightKg.toLocaleString("vi-VN")} kg từ ${updated.lot_code}`,
         {
-          description: `Còn khả dụng: ${updated.available_weight_kg.toLocaleString("vi-VN")} kg (khoá FOR UPDATE an toàn).`,
+          description: `Khối lượng còn khả dụng: ${updated.available_weight_kg.toLocaleString("vi-VN")} kg.`,
         },
       );
     },

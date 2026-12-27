@@ -78,7 +78,7 @@ export function ConsolidationTripDetails({
   return (
     <div className="space-y-3 rounded-lg border border-border bg-card p-3.5">
       {/* Header chuyến đang chọn */}
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border-subtle pb-2.5">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border-subtle pb-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span
@@ -86,14 +86,14 @@ export function ConsolidationTripDetails({
               style={{ backgroundColor: trip.color_hex }}
               aria-hidden="true"
             />
-            <h3 className="font-heading text-sm font-extrabold text-heading">
+            <h3 className="font-heading text-sm font-semibold text-heading">
               {trip.trip_code}
             </h3>
-            <span className="rounded-sm border border-border bg-surface-subtle px-1.5 py-0.5 font-mono text-[10px] font-bold text-heading">
+            <span className="rounded-full border border-border bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-heading">
               {trip.vehicle_class}
             </span>
           </div>
-          <p className="mt-1 font-mono text-[11px] text-muted-foreground tabular-nums">
+          <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
             GVW: {formatKg(trip.gross_vehicle_weight_kg)} · Hàng+sọt:{" "}
             {formatKg(trip.total_gross_cargo_kg)} ({trip.total_crates}/{trip.crate_limit} sọt) ·{" "}
             {trip.road_distance_km.toLocaleString("vi-VN")} km · ~{trip.estimated_duration_min} phút
@@ -102,7 +102,12 @@ export function ConsolidationTripDetails({
 
         <div className="flex flex-wrap items-center gap-2">
           {trip.google_maps_nav_url ? (
-            <Button asChild size="sm" variant="outline" className="h-8 text-xs font-semibold">
+            <Button
+              asChild
+              size="sm"
+              variant="outline"
+              className="h-7.5 rounded-md px-2.5 text-xs font-medium"
+            >
               <a
                 href={trip.google_maps_nav_url}
                 target="_blank"
@@ -122,11 +127,11 @@ export function ConsolidationTripDetails({
               exceedsSoftRipe
                 ? "Bị khóa do vượt trần 84 sọt chín mềm (3 tầng)"
                 : isSimulatedData
-                  ? "Kịch bản Sandbox thử nghiệm — không lưu vào DB thật"
+                  ? "Kịch bản mô phỏng — không lưu vào đơn thực tế"
                   : "Chốt kế hoạch chuyến"
             }
             className={cn(
-              "h-8 text-xs font-bold",
+              "h-7.5 rounded-md px-2.5 text-xs font-medium",
               isBlocked ? "bg-status-err text-white opacity-70" : "",
             )}
           >
@@ -308,15 +313,15 @@ export function ConsolidationTripDetails({
         </div>
       </div>
 
-      {/* Bảng chia cước Largest Remainder */}
+      {/* Bảng chia cước minh bạch theo tỷ trọng */}
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-            Chia cước Largest Remainder (SUM == Tổng cước chuyến)
+          <p className="text-xs font-medium text-muted-foreground">
+            Phân bổ cước theo từng lô
           </p>
           <span
             className={cn(
-              "inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums",
+              "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium tabular-nums",
               driftVnd === 0
                 ? "border-status-ok-border bg-status-ok-bg text-status-ok"
                 : "border-status-err-border bg-status-err-bg text-status-err",
@@ -326,7 +331,12 @@ export function ConsolidationTripDetails({
           </span>
         </div>
 
-        <div className="overflow-x-auto rounded-md border border-border">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Bảng phân bổ cước chuyến xe"
+          className="overflow-x-auto rounded-xl border border-border"
+        >
           <Table>
             <TableHeader>
               <TableRow className="bg-surface-subtle text-[10px]">
@@ -393,7 +403,7 @@ export function ConsolidationTripDetails({
             <TableFooter>
               <TableRow className="bg-surface-subtle text-[11px] font-bold">
                 <TableCell className="px-2 py-1.5 text-heading">
-                  SUM ({trip.allocations.length} lô)
+                  Tổng cộng ({trip.allocations.length} lô)
                 </TableCell>
                 <TableCell className="px-2 py-1.5 text-right font-mono tabular-nums">
                   {trip.total_net_kg.toLocaleString("vi-VN")} kg / {trip.total_crates} sọt

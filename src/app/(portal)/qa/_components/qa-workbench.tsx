@@ -2,7 +2,6 @@
 
 import { useMemo } from "react";
 import { AlertTriangle, RotateCcw, Search } from "lucide-react";
-import { CountingNumber } from "@/components/animate-ui/primitives/texts/counting-number";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -121,7 +120,7 @@ export function QAWorkbench() {
     { id: "all", label: "Tất cả", count: stats.totalLots },
     { id: "awaiting_qa", label: "Chờ kiểm định", count: stats.awaitingQaCount },
     { id: "puree_ready", label: "Đạt Puree", count: stats.pureeReadyCount },
-    { id: "signed", label: "Đã ký SHA-256", count: stats.signedCount },
+    { id: "signed", label: "Đã ký phiếu", count: stats.signedCount },
   ];
 
   function renderFactoryCell(lot: LotRead, lineKey: FactoryLineKey) {
@@ -145,54 +144,56 @@ export function QAWorkbench() {
   return (
     <div className="flex flex-col gap-4">
       <dl
-        aria-label="Chỉ số kiểm định chất lượng thực tế"
-        className="grid grid-cols-2 gap-3.5 lg:grid-cols-4"
+        aria-label="Chỉ số kiểm định chất lượng"
+        className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border-subtle lg:grid-cols-4"
       >
-        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
-          <dt className="text-xs font-semibold text-muted-foreground">
+        <div className="bg-card px-4 py-3">
+          <dt className="text-[11.5px] font-medium text-muted-foreground">
             Tổng lô đang quản lý
           </dt>
-          <dd className="mt-1 font-mono text-[26px] font-bold leading-tight text-heading tabular-nums">
-            <CountingNumber number={stats.totalLots} initiallyStable /> lô
+          <dd className="mt-1 font-heading text-[19px] font-semibold leading-tight tracking-[-0.015em] text-heading tabular-nums">
+            {stats.totalLots} lô
           </dd>
-          <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+          <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
             {formatKg(stats.totalKg)} tổng khai báo
           </p>
         </div>
 
-        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
-          <dt className="text-xs font-semibold text-muted-foreground">
+        <div className="bg-card px-4 py-3">
+          <dt className="text-[11.5px] font-medium text-muted-foreground">
             Chờ kiểm định / ký
           </dt>
-          <dd className="mt-1 font-mono text-[26px] font-bold leading-tight text-status-warn tabular-nums">
-            <CountingNumber number={stats.awaitingQaCount} initiallyStable /> lô
+          <dd
+            className={cn(
+              "mt-1 font-heading text-[19px] font-semibold leading-tight tracking-[-0.015em] tabular-nums",
+              stats.awaitingQaCount > 0 ? "text-status-warn" : "text-heading",
+            )}
+          >
+            {stats.awaitingQaCount} lô
           </dd>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Chưa có phiếu ký SHA-256
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
+            Cần lập hoặc ký phiếu
           </p>
         </div>
 
-        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
-          <dt className="text-xs font-semibold text-muted-foreground">
-            Đạt tiêu chuẩn Puree
+        <div className="bg-card px-4 py-3">
+          <dt className="text-[11.5px] font-medium text-muted-foreground">
+            Đạt chuẩn Puree
           </dt>
-          <dd className="mt-1 font-mono text-[26px] font-bold leading-tight text-status-ok tabular-nums">
-            <CountingNumber number={stats.pureeReadyCount} initiallyStable /> lô
+          <dd className="mt-1 font-heading text-[19px] font-semibold leading-tight tracking-[-0.015em] text-status-ok tabular-nums">
+            {stats.pureeReadyCount} lô
           </dd>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Theo phiếu kiểm định thực tế
-          </p>
         </div>
 
-        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
-          <dt className="text-xs font-semibold text-muted-foreground">
+        <div className="bg-card px-4 py-3">
+          <dt className="text-[11.5px] font-medium text-muted-foreground">
             Chờ đo bổ sung
           </dt>
-          <dd className="mt-1 font-mono text-[26px] font-bold leading-tight text-primary tabular-nums">
-            <CountingNumber number={stats.awaitingMeasurementCount} initiallyStable /> lô
+          <dd className="mt-1 font-heading text-[19px] font-semibold leading-tight tracking-[-0.015em] text-heading tabular-nums">
+            {stats.awaitingMeasurementCount} lô
           </dd>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Thiếu phép đo thiết bị / mẫu
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
+            Thiếu phép đo thiết bị
           </p>
         </div>
       </dl>
@@ -201,15 +202,15 @@ export function QAWorkbench() {
         aria-label="Danh sách lô và đánh giá dây chuyền chế biến"
         className="overflow-hidden rounded-lg border border-border bg-card"
       >
-        <div className="flex flex-col gap-3 border-b border-border-subtle bg-surface-subtle px-4 py-3 md:flex-row md:items-center md:justify-between">
-          <h2 className="font-heading text-base font-extrabold text-heading">
-            Kiểm định QC/QA theo dây chuyền chế biến (Puree · Nước ép · Sấy dẻo)
+        <div className="flex flex-col gap-2.5 border-b border-border-subtle px-4 py-2.5 md:flex-row md:items-center md:justify-between">
+          <h2 className="font-heading text-sm font-semibold text-heading">
+            Đánh giá tương thích dây chuyền
           </h2>
 
           <div
             role="group"
             aria-label="Lọc nhanh theo nhóm ưu tiên"
-            className="flex flex-wrap items-center gap-2"
+            className="flex flex-wrap items-center gap-1.5"
           >
             {presetChips.map((chip) => {
               const active = lotFilters.matrixPreset === chip.id;
@@ -220,10 +221,10 @@ export function QAWorkbench() {
                   onClick={() => setLotFilters({ matrixPreset: chip.id })}
                   aria-pressed={active}
                   className={cn(
-                    "inline-flex min-h-8 items-center rounded-md border px-3 text-xs font-semibold transition-colors",
+                    "inline-flex h-7 items-center rounded-md border px-2.5 text-xs font-medium transition-colors",
                     active
-                      ? "border-heading bg-heading text-white"
-                      : "border-border bg-card text-foreground hover:bg-accent-soft hover:text-heading",
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card text-foreground hover:bg-surface-subtle",
                   )}
                 >
                   {chip.label} ({chip.count})
@@ -233,42 +234,36 @@ export function QAWorkbench() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-2.5 border-b border-border-subtle bg-card px-4 py-3 md:flex-row md:items-end">
-          <div className="flex-1 space-y-1">
-            <Label
-              htmlFor="qa-search"
-              className="text-[11px] font-semibold text-muted-foreground"
-            >
+        <div className="flex flex-col gap-2 border-b border-border-subtle bg-surface-subtle/40 px-4 py-2 md:flex-row md:items-center">
+          <div className="flex-1">
+            <Label htmlFor="qa-search" className="sr-only">
               Tìm mã lô, HTX hoặc tỉnh
             </Label>
             <div className="relative">
               <Search
-                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
               />
               <Input
                 id="qa-search"
                 type="search"
-                placeholder="Nhập mã lô, tên HTX hoặc tỉnh…"
+                placeholder="Tìm mã lô, tên HTX hoặc tỉnh…"
                 value={lotFilters.search}
                 onChange={(e) => setLotFilters({ search: e.target.value })}
-                className="min-h-10 rounded-md pl-9 text-sm"
+                className="h-8 rounded-md bg-card pl-8 text-[13px]"
               />
             </div>
           </div>
 
-          <div className="w-full space-y-1 md:w-44">
-            <Label
-              htmlFor="qa-status"
-              className="text-[11px] font-semibold text-muted-foreground"
-            >
+          <div className="w-full md:w-40">
+            <Label htmlFor="qa-status" className="sr-only">
               Trạng thái lô
             </Label>
             <Select
               value={lotFilters.status}
               onValueChange={(value) => setLotFilters({ status: value })}
             >
-              <SelectTrigger id="qa-status" className="min-h-10 w-full rounded-md text-sm">
+              <SelectTrigger id="qa-status" className="h-8 w-full rounded-md bg-card text-xs font-medium">
                 <SelectValue placeholder="Tất cả trạng thái" />
               </SelectTrigger>
               <SelectContent>
@@ -282,18 +277,15 @@ export function QAWorkbench() {
             </Select>
           </div>
 
-          <div className="w-full space-y-1 md:w-40">
-            <Label
-              htmlFor="qa-cultivar"
-              className="text-[11px] font-semibold text-muted-foreground"
-            >
+          <div className="w-full md:w-36">
+            <Label htmlFor="qa-cultivar" className="sr-only">
               Giống xoài
             </Label>
             <Select
               value={lotFilters.cultivar}
               onValueChange={(value) => setLotFilters({ cultivar: value })}
             >
-              <SelectTrigger id="qa-cultivar" className="min-h-10 w-full rounded-md text-sm">
+              <SelectTrigger id="qa-cultivar" className="h-8 w-full rounded-md bg-card text-xs font-medium">
                 <SelectValue placeholder="Tất cả giống" />
               </SelectTrigger>
               <SelectContent>
@@ -310,10 +302,10 @@ export function QAWorkbench() {
             <Button
               type="button"
               variant="outline"
-              className="min-h-10 gap-1.5 rounded-md"
+              className="h-8 gap-1.5 rounded-md bg-card px-3 text-xs"
               onClick={resetLotFilters}
             >
-              <RotateCcw className="size-3.5" aria-hidden="true" />
+              <RotateCcw className="size-3" aria-hidden="true" />
               <span>Xoá lọc</span>
             </Button>
           ) : null}
@@ -321,25 +313,25 @@ export function QAWorkbench() {
 
         {lotsQuery.isLoading ? (
           <div className="space-y-2 p-4">
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
           </div>
         ) : lotsQuery.isError ? (
           <div
             role="alert"
-            className="flex flex-col items-start gap-2 p-6 text-sm text-status-err"
+            className="flex flex-col items-start gap-1.5 p-5 text-[13px] text-status-err"
           >
-            <span className="flex items-center gap-2 font-bold">
+            <span className="flex items-center gap-2 font-semibold">
               <AlertTriangle className="size-4" aria-hidden="true" />
-              Không thể tải ma trận lô từ backend
+              Không thể tải danh sách lô
             </span>
             <p className="text-muted-foreground">
               {lotsQuery.error instanceof Error ? lotsQuery.error.message : ""}
             </p>
           </div>
         ) : displayedLots.length === 0 ? (
-          <div className="space-y-1.5 p-10 text-center text-sm text-muted-foreground">
+          <div className="space-y-1 p-8 text-center text-[13px] text-muted-foreground">
             {hasActiveFilter ? (
               <p>Không tìm thấy lô phù hợp điều kiện lọc.</p>
             ) : (
@@ -348,19 +340,24 @@ export function QAWorkbench() {
                   Chưa có lô hàng nào cần kiểm định
                 </p>
                 <p className="text-xs">
-                  Các lô do HTX / nhà vườn khai báo trên hệ thống sẽ tự động hiển
-                  thị tại đây để QC/QA lập phiếu và ký xác nhận SHA-256.
+                  Các lô do nhà vườn / HTX khai báo sẽ hiển thị tại đây để lập
+                  phiếu và ký xác nhận.
                 </p>
               </>
             )}
           </div>
         ) : (
           <>
-            <p className="border-b border-border-subtle bg-surface-subtle/50 px-4 py-1.5 text-[11px] font-medium text-muted-foreground lg:hidden">
+            <p className="border-b border-border-subtle bg-surface-subtle/50 px-4 py-1 text-[11px] font-medium text-muted-foreground lg:hidden">
               Vuốt ngang bảng để xem đủ 3 dây chuyền và trạng thái lô.
             </p>
-            <div className="overflow-x-auto">
-              <Table className="min-w-[920px] table-fixed">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Bảng kiểm định và tương thích dây chuyền"
+              className="overflow-x-auto"
+            >
+              <Table className="min-w-[860px] table-fixed">
                 <TableCaption className="sr-only">
                   Danh sách lô hàng, kết quả đánh giá dây chuyền chế biến và
                   trạng thái kiểm định QC/QA.
@@ -375,26 +372,26 @@ export function QAWorkbench() {
                   <col className="w-[18%]" />
                 </colgroup>
                 <TableHeader>
-                  <TableRow className="border-b border-border bg-surface-subtle hover:bg-surface-subtle">
-                    <TableHead scope="col" className="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.04em] text-muted-foreground">
+                  <TableRow className="border-b border-border-subtle bg-surface-subtle/75 hover:bg-surface-subtle/75">
+                    <TableHead scope="col" className="px-3.5 py-2 text-[11.5px] font-medium text-muted-foreground">
                       Mã lô &amp; Vùng
                     </TableHead>
-                    <TableHead scope="col" className="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.04em] text-muted-foreground">
+                    <TableHead scope="col" className="px-3 py-2 text-[11.5px] font-medium text-muted-foreground">
                       Giống · Kg
                     </TableHead>
-                    <TableHead scope="col" className="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.04em] text-muted-foreground">
+                    <TableHead scope="col" className="px-3 py-2 text-[11.5px] font-medium text-muted-foreground">
                       °Brix · Mẫu
                     </TableHead>
                     {FACTORY_COLUMNS.map((col) => (
                       <TableHead
                         key={col.key}
                         scope="col"
-                        className="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.04em] text-muted-foreground"
+                        className="px-3 py-2 text-[11.5px] font-medium text-muted-foreground"
                       >
                         {col.label}
                       </TableHead>
                     ))}
-                    <TableHead scope="col" className="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.04em] text-muted-foreground">
+                    <TableHead scope="col" className="px-3.5 py-2 text-[11.5px] font-medium text-muted-foreground">
                       Thu hoạch · Trạng thái
                     </TableHead>
                   </TableRow>
@@ -412,11 +409,11 @@ export function QAWorkbench() {
                         data-state={isSelected ? "selected" : undefined}
                         onClick={() => setSelectedLotId(lot.id)}
                         className={cn(
-                          "cursor-pointer border-b border-border-subtle bg-card transition-colors hover:bg-surface-subtle",
+                          "cursor-pointer border-b border-border-subtle bg-card transition-colors hover:bg-surface-subtle/60",
                           isSelected && "bg-accent-soft",
                         )}
                       >
-                        <TableCell className="px-3.5 py-3 align-middle">
+                        <TableCell className="px-3.5 py-2.5 align-middle">
                           <button
                             type="button"
                             onClick={(e) => {
@@ -425,31 +422,31 @@ export function QAWorkbench() {
                             }}
                             className="w-full text-left focus-visible:outline-2 focus-visible:outline-ring"
                           >
-                            <span className="block truncate font-mono text-[13px] font-bold text-foreground tabular-nums">
+                            <span className="block truncate font-mono text-[12.5px] font-semibold text-heading tabular-nums">
                               {lot.lot_code}
                             </span>
-                            <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+                            <span className="mt-0.5 block truncate text-[11.5px] text-muted-foreground">
                               {lot.farm_name}, {lot.province}
                             </span>
                           </button>
                         </TableCell>
-                        <TableCell className="px-3.5 py-3 align-middle">
-                          <span className="block text-[13px] font-bold text-foreground">
+                        <TableCell className="px-3 py-2.5 align-middle">
+                          <span className="block text-[12.5px] font-medium text-foreground">
                             {CULTIVAR_LABELS[lot.cultivar]}
                           </span>
-                          <span className="mt-0.5 block font-mono text-[11px] text-muted-foreground tabular-nums">
+                          <span className="mt-0.5 block text-[11.5px] text-muted-foreground tabular-nums">
                             {formatKg(lot.declared_weight_kg)}
                           </span>
                         </TableCell>
-                        <TableCell className="px-3.5 py-3 align-middle font-mono tabular-nums">
-                          <span className="block text-[13px] font-bold text-foreground">
+                        <TableCell className="px-3 py-2.5 align-middle tabular-nums">
+                          <span className="block text-[12.5px] font-semibold text-foreground">
                             {formatBrix(brix)}
                           </span>
                           <span
                             className={cn(
-                              "mt-0.5 block text-[11px]",
+                              "mt-0.5 block font-mono text-[11px]",
                               lowSample
-                                ? "font-bold text-status-err"
+                                ? "font-semibold text-status-err"
                                 : "text-muted-foreground",
                             )}
                           >
@@ -459,14 +456,14 @@ export function QAWorkbench() {
                         {FACTORY_COLUMNS.map((col) => (
                           <TableCell
                             key={col.key}
-                            className="px-3.5 py-3 align-middle"
+                            className="px-3 py-2.5 align-middle"
                           >
                             {renderFactoryCell(lot, col.key)}
                           </TableCell>
                         ))}
-                        <TableCell className="px-3.5 py-3 align-middle">
+                        <TableCell className="px-3.5 py-2.5 align-middle">
                           <div className="flex flex-col items-start gap-1">
-                            <span className="font-mono text-xs font-semibold text-foreground tabular-nums">
+                            <span className="text-[11.5px] font-medium text-foreground tabular-nums">
                               {formatDateVi(lot.harvest_date)}
                             </span>
                             <LotStatusBadge status={lot.status} />

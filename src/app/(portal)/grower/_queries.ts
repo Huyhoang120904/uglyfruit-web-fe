@@ -38,7 +38,7 @@ export function useCreateGrowerLot() {
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: growerKeys.all });
       toast.success(`Đã tạo lô ${created.lot_code}`, {
-        description: "Lô đã lưu vào PostgreSQL với khoá chống trùng draft_id.",
+        description: "Lô đã được ghi nhận và chuyển sang danh sách chờ kiểm định.",
       });
     },
     onError: (error) => {

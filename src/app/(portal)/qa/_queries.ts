@@ -49,7 +49,7 @@ export function useCreateQADraftCard() {
       toast.success(`Đã lập phiếu nháp r${created.revision}`, {
         description: created.low_sample_power
           ? "Lưu ý: Cỡ mẫu thấp hơn khuyến nghị Wilson n ≥ 48."
-          : "Phiếu sẵn sàng để QA ký niêm phong SHA-256.",
+          : "Phiếu đã sẵn sàng để kiểm định viên ký xác nhận.",
       });
     },
     onError: (error) => {
@@ -93,7 +93,7 @@ export function useSignQAGradingCard() {
         description:
           error instanceof Error
             ? error.message
-            : "Phiếu có thể đã được ký trước đó (HTTP 409).",
+            : "Phiếu có thể đã được ký trước đó.",
       });
     },
   });
