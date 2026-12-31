@@ -95,7 +95,7 @@ function CardPanel({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <GradingCardStatusBadge status={card.status} revision={card.revision} />
         <span className="text-xs text-muted-foreground tabular-nums">
@@ -105,7 +105,7 @@ function CardPanel({
 
       <section
         aria-label="Cỡ mẫu kiểm định"
-        className="space-y-2 rounded-lg border border-border bg-surface-subtle p-3"
+        className="space-y-1.5 rounded-lg border border-border bg-surface-subtle p-2.5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm font-semibold text-heading">
@@ -149,14 +149,14 @@ function CardPanel({
           card.visual_assessment.summary ?? card.visual_assessment.notes;
 
         return (
-          <section aria-label="Đánh giá ngoại quan" className="space-y-2">
+          <section aria-label="Đánh giá ngoại quan" className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-heading">Đánh giá ngoại quan</h3>
               <SourceTypeBadge
                 sourceType={card.visual_assessment.source_type ?? "ai_vision"}
               />
             </div>
-            <dl className="grid grid-cols-2 gap-2.5 rounded-lg border border-border p-3 text-[13px]">
+            <dl className="grid grid-cols-2 gap-2 rounded-lg border border-border p-2.5 text-[13px]">
               <div>
                 <dt className="text-xs text-muted-foreground">Tỷ lệ lỗi vỏ</dt>
                 <dd className="font-semibold tabular-nums">
@@ -183,7 +183,7 @@ function CardPanel({
         );
       })() : null}
 
-      <section aria-label="Đo lường vật lý" className="space-y-2">
+      <section aria-label="Đo lường vật lý" className="space-y-1.5">
         <div className="flex items-center gap-1.5">
           <FlaskConical className="size-4 text-muted-foreground" aria-hidden="true" />
           <h3 className="text-sm font-bold text-heading">
@@ -191,7 +191,7 @@ function CardPanel({
           </h3>
         </div>
         {card.physical_measurements.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-border p-3 text-xs text-muted-foreground">
+          <p className="rounded-lg border border-dashed border-border p-2.5 text-xs text-muted-foreground">
             Chưa có phép đo thiết bị nào.
           </p>
         ) : (
@@ -199,20 +199,20 @@ function CardPanel({
             {card.physical_measurements.map((item, idx) => (
               <li
                 key={`${item.metric}-${idx}`}
-                className="flex items-start justify-between gap-3 p-3"
+                className="flex items-center justify-between gap-2 px-3 py-2"
               >
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-medium">{item.metric}</span>
-                    <SourceTypeBadge sourceType={item.source_type ?? "instrument"} />
-                  </div>
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="text-[13px] font-medium text-foreground">
+                    {item.metric}
+                  </span>
+                  <SourceTypeBadge sourceType={item.source_type ?? "instrument"} />
                   {item.device_id ? (
-                    <p className="font-mono text-[11px] text-muted-foreground">
+                    <span className="font-mono text-[11px] text-muted-foreground">
                       {item.device_id}
-                    </p>
+                    </span>
                   ) : null}
                 </div>
-                <span className="shrink-0 text-sm font-semibold tabular-nums">
+                <span className="shrink-0 text-[13px] font-semibold text-heading tabular-nums">
                   {item.value.toLocaleString("vi-VN")} {item.unit}
                 </span>
               </li>
@@ -221,15 +221,15 @@ function CardPanel({
         )}
       </section>
 
-      <section aria-label="Tương thích xưởng" className="space-y-2">
+      <section aria-label="Tương thích xưởng" className="space-y-1.5">
         <h3 className="text-sm font-bold text-heading">
           Tương thích tiêu chuẩn nhà máy
         </h3>
-        <ul className="space-y-2">
+        <ul className="space-y-1.5">
           {card.factory_spec_evaluation.map((spec, idx) => (
             <li
               key={spec.factory_code ?? `${spec.line}-${idx}`}
-              className="space-y-1 rounded-lg border border-border p-3"
+              className="space-y-0.5 rounded-lg border border-border px-3 py-2"
             >
               <div className="flex items-center justify-between gap-2">
                 <p className="text-sm font-semibold text-heading">
@@ -248,7 +248,7 @@ function CardPanel({
       <Separator />
 
       {card.status === "draft" ? (
-        <section aria-label="Ký xác nhận phiếu" className="space-y-3">
+        <section aria-label="Ký xác nhận phiếu" className="space-y-2.5">
           <div className="space-y-1.5">
             <Label htmlFor="qa-reviewer-name">Người kiểm định QA ký số</Label>
             <Input
@@ -261,7 +261,7 @@ function CardPanel({
               }}
               onBlur={() => validateReviewerName(reviewerName)}
               disabled={!canSign}
-              className="h-9 rounded-md text-[13px]"
+              className="h-9 w-full rounded-md bg-card text-[13px]"
               aria-invalid={Boolean(reviewerError)}
               aria-describedby={reviewerError ? "qa-reviewer-err" : undefined}
             />
@@ -274,7 +274,8 @@ function CardPanel({
           <Button
             onClick={() => void handleSign()}
             disabled={!canSign || signMutation.isPending}
-            className="h-9 w-full gap-1.5 rounded-md bg-primary text-[13px] font-medium text-primary-foreground hover:bg-primary-hover"
+            variant="confirm"
+            className="h-9 w-full text-[13px]"
           >
             {signMutation.isPending ? (
               <>
@@ -332,6 +333,17 @@ export function QALotSheet({
         ? [lot.latest_grading_card]
         : [];
 
+  const draftToggleButton = canGrade ? (
+    <Button
+      type="button"
+      variant="outline"
+      onClick={() => setShowDraftForm((prev) => !prev)}
+      className="h-7 shrink-0 rounded-md px-2.5 text-xs font-medium text-heading"
+    >
+      {showDraftForm ? "Đóng biểu mẫu nháp" : "+ Lập phiếu nháp mới"}
+    </Button>
+  ) : null;
+
   return (
     <Sheet
       open={Boolean(lotId)}
@@ -342,8 +354,8 @@ export function QALotSheet({
         }
       }}
     >
-      <SheetContent className="w-full overflow-y-auto bg-card p-5 sm:max-w-lg">
-        <SheetHeader className="p-0 pb-3">
+      <SheetContent className="w-full overflow-y-auto bg-card p-4 sm:max-w-lg sm:p-5">
+        <SheetHeader className="p-0 pb-2.5">
           <div className="flex flex-wrap items-center gap-2 pr-6">
             <SheetTitle className="font-mono text-base font-semibold text-heading">
               {lot ? lot.lot_code : "Đang tải chi tiết lô…"}
@@ -370,8 +382,8 @@ export function QALotSheet({
             Không thể tải chi tiết lô.
           </div>
         ) : lot ? (
-          <div className="space-y-5">
-            <dl className="grid grid-cols-2 gap-2.5 rounded-lg border border-border bg-surface-subtle p-3 text-[13px] sm:grid-cols-3">
+          <div className="space-y-3.5">
+            <dl className="grid grid-cols-2 gap-2 rounded-lg border border-border bg-surface-subtle p-2.5 text-[13px] sm:grid-cols-3">
               <div>
                 <dt className="flex items-center gap-1 text-xs text-muted-foreground">
                   <Scale className="size-3.5" aria-hidden="true" />
@@ -396,9 +408,9 @@ export function QALotSheet({
                   {formatDateVi(lot.harvest_date)}
                 </dd>
               </div>
-              <div className="col-span-2 sm:col-span-3">
-                <dt className="text-xs text-muted-foreground">QR ULID</dt>
-                <dd className="mt-0.5 flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+              <div className="col-span-2 border-t border-border-subtle pt-1.5 sm:col-span-3">
+                <dt className="text-[11px] text-muted-foreground">QR ULID</dt>
+                <dd className="mt-0.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[11.5px]">
                   <span>{lot.public_ulid}</span>
                   {lot.latest_grading_card?.card_sha256 ? (
                     <span className="text-muted-foreground">
@@ -409,62 +421,85 @@ export function QALotSheet({
               </div>
             </dl>
 
-            {canGrade ? (
-              <div className="flex justify-end">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setShowDraftForm((prev) => !prev)}
-                  className="h-8 rounded-md px-3 text-xs font-medium text-heading"
-                >
-                  {showDraftForm
-                    ? "Đóng biểu mẫu phiếu nháp"
-                    : "+ Lập phiếu nháp mới"}
-                </Button>
-              </div>
-            ) : null}
-
-            {showDraftForm && canGrade ? (
-              <CreateDraftCardForm
-                lotId={lot.id}
-                cratesTotal={lot.crates_total}
-                onCreated={() => setShowDraftForm(false)}
-              />
-            ) : null}
-
             {revisions.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-                Chưa có Phiếu phân loại số nào cho lô này.
-              </p>
+              <div className="space-y-3">
+                {draftToggleButton ? (
+                  <div className="flex justify-end">{draftToggleButton}</div>
+                ) : null}
+                {showDraftForm && canGrade ? (
+                  <CreateDraftCardForm
+                    lotId={lot.id}
+                    cratesTotal={lot.crates_total}
+                    onCreated={() => setShowDraftForm(false)}
+                  />
+                ) : null}
+                <p className="rounded-lg border border-dashed border-border p-5 text-center text-sm text-muted-foreground">
+                  Chưa có Phiếu phân loại số nào cho lô này.
+                </p>
+              </div>
             ) : revisions.length === 1 && revisions[0] ? (
-              <CardPanel
-                card={revisions[0]}
-                cratesTotal={lot.crates_total}
-                lotId={lot.id}
-                canSign={canGrade}
-                defaultReviewer={user?.full_name ?? ""}
-              />
+              <div className="space-y-3">
+                {draftToggleButton ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex h-7 items-center rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground">
+                      r{revisions[0].revision} (Mới nhất)
+                    </span>
+                    {draftToggleButton}
+                  </div>
+                ) : null}
+                {showDraftForm && canGrade ? (
+                  <CreateDraftCardForm
+                    lotId={lot.id}
+                    cratesTotal={lot.crates_total}
+                    onCreated={() => setShowDraftForm(false)}
+                  />
+                ) : null}
+                <CardPanel
+                  card={revisions[0]}
+                  cratesTotal={lot.crates_total}
+                  lotId={lot.id}
+                  canSign={canGrade}
+                  defaultReviewer={user?.full_name ?? ""}
+                />
+              </div>
             ) : (
-              <Tabs defaultValue={`rev-${revisions[0]?.revision ?? 1}`}>
-                <TabsList className="w-fit rounded-md border border-border bg-surface-subtle p-0.5">
-                  {revisions.map((rev) => (
-                    <TabsTrigger
-                      key={rev.id}
-                      value={`rev-${rev.revision}`}
-                      className="h-7 rounded-[5px] px-2.5 text-xs font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
-                    >
-                      r{rev.revision}
-                      {rev.status === "superseded" ? " (cũ)" : ""}
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
+              <Tabs
+                defaultValue={`rev-${revisions[0]?.revision ?? 1}`}
+                className="gap-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <TabsList className="w-fit rounded-md border border-border bg-surface-subtle p-0.5">
+                    {revisions.map((rev, idx) => (
+                      <TabsTrigger
+                        key={rev.id}
+                        value={`rev-${rev.revision}`}
+                        className="h-7 rounded-[5px] px-2.5 text-xs font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                      >
+                        r{rev.revision}
+                        {idx === 0
+                          ? " (Mới nhất)"
+                          : rev.status === "superseded"
+                            ? " (cũ)"
+                            : ""}
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
+                  {draftToggleButton}
+                </div>
+                {showDraftForm && canGrade ? (
+                  <CreateDraftCardForm
+                    lotId={lot.id}
+                    cratesTotal={lot.crates_total}
+                    onCreated={() => setShowDraftForm(false)}
+                  />
+                ) : null}
                 {revisions.map((rev) => (
                   <TabsContent
                     key={rev.id}
                     value={`rev-${rev.revision}`}
                     initial={false}
                     transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                    className="pt-4"
+                    className="pt-0"
                   >
                     <CardPanel
                       card={rev}

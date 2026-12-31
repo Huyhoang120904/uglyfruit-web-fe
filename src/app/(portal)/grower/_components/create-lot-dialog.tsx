@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import { Loader2, Plus } from "lucide-react";
+import { Loader2, Plus, ShieldCheck } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -128,7 +128,7 @@ export function GrowerCreateLotDialog({
           <span>Khai báo lô mới</span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-lg rounded-lg border border-border bg-card p-5 sm:max-w-xl">
+      <DialogContent className="max-w-lg rounded-xl border border-border bg-card p-5 sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="font-heading text-base font-semibold text-heading">
             Khai báo lô xoài thu hoạch
@@ -278,6 +278,23 @@ export function GrowerCreateLotDialog({
             />
           </div>
 
+          <div className="flex items-center gap-2 rounded-md border border-border-subtle bg-surface-subtle/75 px-3 py-2 text-[11.5px] text-muted-foreground">
+            <ShieldCheck
+              className="size-3.5 shrink-0 text-status-ok"
+              aria-hidden="true"
+            />
+            <span className="truncate">
+              Chống tạo trùng lặp (idempotent) ·{" "}
+              <span
+                title={draftId || undefined}
+                className="font-mono text-[11px] text-heading"
+              >
+                draft_id:{" "}
+                {draftId ? `${draftId.slice(0, 8)}…${draftId.slice(-4)}` : "—"}
+              </span>
+            </span>
+          </div>
+
           <DialogFooter className="gap-2 pt-2">
             <Button
               type="button"
@@ -286,7 +303,7 @@ export function GrowerCreateLotDialog({
               onClick={() => setOpen(false)}
               disabled={createMutation.isPending}
             >
-              Huỷ
+              Hủy
             </Button>
             <Button
               type="submit"

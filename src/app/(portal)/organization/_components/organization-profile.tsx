@@ -99,7 +99,7 @@ export function OrganizationProfile() {
 
         <section
           aria-label="Tổng quan hồ sơ tổ chức"
-          className="space-y-3 rounded-lg border border-border bg-card p-4"
+          className="space-y-3 rounded-xl border border-border bg-card p-4"
         >
           <div className="flex items-start gap-2">
             <Building2

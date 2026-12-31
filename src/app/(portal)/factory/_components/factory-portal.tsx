@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
-  AlertTriangle,
   ArrowRight,
   Clock,
   Factory,
@@ -24,7 +23,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { LotStatusBadge } from "@/components/status-badges";
+import { EmptyState } from "@/components/empty-state";
+import { InlineAlert } from "@/components/inline-alert";
+import { KpiStrip } from "@/components/kpi-strip";
+import { LotStatusBadge, StatusDot } from "@/components/status-badges";
 import { formatDateVi, formatKg } from "@/lib/format";
 import { canRoleReserveLot } from "@/lib/roles";
 import { cn } from "@/lib/utils";
@@ -65,6 +67,12 @@ export function FactoryPortal() {
   );
   const canReserve = canRoleReserveLot(user?.role);
 
+  function resetFilters() {
+    setSearch("");
+    setCultivarFilter("all");
+    setAvailabilityFilter("all");
+  }
+
   const org = onboardingQuery.data?.organization;
   const factory = onboardingQuery.data?.factory;
 
@@ -100,6 +108,10 @@ export function FactoryPortal() {
         sum + Math.max(0, lot.declared_weight_kg - lot.available_weight_kg),
       0,
     );
+    const availablePct =
+      totalDeclaredKg > 0
+        ? Math.min(100, Math.round((availableTotalKg / totalDeclaredKg) * 100))
+        : 0;
     const reservedPct =
       totalDeclaredKg > 0
         ? Math.min(100, Math.round((reservedKg / totalDeclaredKg) * 100))
@@ -110,76 +122,83 @@ export function FactoryPortal() {
     const xoaiDaiLoanAvailableKg = availableLots
       .filter((lot) => lot.cultivar === "xoai_dai_loan")
       .reduce((sum, lot) => sum + lot.available_weight_kg, 0);
+    const cultivarTotalKg = xoaiKeoAvailableKg + xoaiDaiLoanAvailableKg;
+    const xoaiKeoPct =
+      cultivarTotalKg > 0
+        ? Math.min(100, Math.round((xoaiKeoAvailableKg / cultivarTotalKg) * 100))
+        : 0;
+    const xoaiDaiLoanPct =
+      cultivarTotalKg > 0
+        ? Math.min(
+            100,
+            Math.round((xoaiDaiLoanAvailableKg / cultivarTotalKg) * 100),
+          )
+        : 0;
     return {
       availableLotsCount: availableLots.length,
       availableTotalKg,
+      availablePct,
       totalDeclaredKg,
       reservedKg,
       reservedPct,
       xoaiKeoAvailableKg,
+      xoaiKeoPct,
       xoaiDaiLoanAvailableKg,
+      xoaiDaiLoanPct,
       processCount: factory?.process_types.length ?? 0,
     };
   }, [allItems, factory?.process_types.length]);
 
+  const filteredSummary = useMemo(() => {
+    let availableCount = 0;
+    let cratesSum = 0;
+    let availSum = 0;
+    let declSum = 0;
+    for (const lot of filteredItems) {
+      if (lot.available_weight_kg > 0) availableCount += 1;
+      cratesSum += lot.crates_total;
+      availSum += lot.available_weight_kg;
+      declSum += lot.declared_weight_kg;
+    }
+    return { availableCount, cratesSum, availSum, declSum };
+  }, [filteredItems]);
+
   return (
     <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_292px]">
       <div className="min-w-0 space-y-4">
-        <dl
-          aria-label="Chỉ số thu mua nhà máy"
-          className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border-subtle sm:grid-cols-4"
-        >
-          <div className="bg-card px-4 py-3">
-            <dt className="text-[11.5px] font-medium text-muted-foreground">
-              Lô còn khả dụng
-            </dt>
-            <dd className="mt-1 font-heading text-[19px] font-semibold leading-tight tracking-[-0.015em] text-status-ok tabular-nums">
-              {stats.availableLotsCount} lô
-            </dd>
-            <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
-              Trên tổng {allItems.length} lô
-            </p>
-          </div>
-
-          <div className="bg-card px-4 py-3">
-            <dt className="text-[11.5px] font-medium text-muted-foreground">
-              Tổng khối lượng khả dụng
-            </dt>
-            <dd className="mt-1 font-heading text-[19px] font-semibold leading-tight tracking-[-0.015em] text-heading tabular-nums">
-              {formatKg(stats.availableTotalKg)}
-            </dd>
-          </div>
-
-          <div className="bg-card px-4 py-3">
-            <dt className="text-[11.5px] font-medium text-muted-foreground">
-              Đã giữ chỗ
-            </dt>
-            <dd className="mt-1 font-heading text-[19px] font-semibold leading-tight tracking-[-0.015em] text-heading tabular-nums">
-              {formatKg(stats.reservedKg)}
-            </dd>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">
-              Từ các lô đã khai báo
-            </p>
-          </div>
-
-          <div className="bg-card px-4 py-3">
-            <dt className="text-[11.5px] font-medium text-muted-foreground">
-              Dây chuyền xưởng
-            </dt>
-            <dd className="mt-1 font-heading text-[19px] font-semibold leading-tight tracking-[-0.015em] text-heading tabular-nums">
-              {stats.processCount}
-            </dd>
-            <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-              {factory?.process_types
-                .map((p) => PROCESS_LABELS[p] ?? p)
-                .join(" · ") || "Chưa cấu hình"}
-            </p>
-          </div>
-        </dl>
+        <KpiStrip
+          label="Chỉ số thu mua nhà máy"
+          items={[
+            {
+              label: "Lô còn khả dụng",
+              value: `${stats.availableLotsCount} lô`,
+              hint: `Trên tổng ${allItems.length} lô`,
+              tone: "ok",
+            },
+            {
+              label: "Tổng khối lượng khả dụng",
+              value: formatKg(stats.availableTotalKg),
+              hint: `${stats.availablePct}% tổng khai báo`,
+            },
+            {
+              label: "Đã giữ chỗ",
+              value: formatKg(stats.reservedKg),
+              hint: "Từ các lô đã khai báo",
+            },
+            {
+              label: "Dây chuyền xưởng",
+              value: stats.processCount,
+              hint:
+                factory?.process_types
+                  .map((p) => PROCESS_LABELS[p] ?? p)
+                  .join(" · ") || "Chưa cấu hình",
+            },
+          ]}
+        />
 
         <section
           aria-label="Danh sách lô nguyên liệu từ HTX"
-          className="overflow-hidden rounded-lg border border-border bg-card"
+          className="overflow-hidden rounded-xl border border-border bg-card"
         >
           <div className="flex flex-col gap-2.5 border-b border-border-subtle px-4 py-2.5 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap items-center gap-2">
@@ -248,7 +267,7 @@ export function FactoryPortal() {
                   placeholder="Tìm mã lô, HTX, tỉnh…"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="h-8 rounded-md bg-background/60 pl-8 text-[13px]"
+                  className="pl-8 text-[13px]"
                 />
               </div>
             </div>
@@ -260,25 +279,32 @@ export function FactoryPortal() {
               <Skeleton className="h-10 w-full" />
             </div>
           ) : lotsQuery.isError ? (
-            <div
-              role="alert"
-              className="flex items-center gap-2 p-5 text-[13px] text-status-err"
+            <InlineAlert
+              tone="err"
+              title="Không thể tải danh sách lô"
+              className="m-4"
             >
-              <AlertTriangle className="size-4" aria-hidden="true" />
-              <span>
-                Không thể tải danh sách lô:{" "}
-                {lotsQuery.error instanceof Error
-                  ? lotsQuery.error.message
-                  : ""}
-              </span>
-            </div>
+              {lotsQuery.error instanceof Error ? lotsQuery.error.message : null}
+            </InlineAlert>
           ) : filteredItems.length === 0 ? (
-            <div className="p-8 text-center text-[13px] text-muted-foreground">
-              {allItems.length === 0
-                ? "Hiện chưa có lô xoài nào được HTX khai báo."
-                : "Không tìm thấy lô phù hợp với bộ lọc hiện tại."}
-            </div>
+            allItems.length === 0 ? (
+              <EmptyState title="Chưa có lô nào từ HTX">
+                Lô sẽ hiện ở đây khi nhà vườn khai báo.
+              </EmptyState>
+            ) : (
+              <EmptyState
+                title="Chưa có lô nào khớp bộ lọc"
+                action={
+                  <Button type="button" onClick={resetFilters}>
+                    Xóa bộ lọc
+                  </Button>
+                }
+              >
+                Xóa bộ lọc để xem toàn bộ {allItems.length} lô.
+              </EmptyState>
+            )
           ) : (
+            <>
             <div
               tabIndex={0}
               role="region"
@@ -359,7 +385,14 @@ export function FactoryPortal() {
                           {lot.crates_total} sọt
                         </TableCell>
                         <TableCell className="px-3.5 py-2.5 text-right text-[13px] tabular-nums">
-                          <span className="font-semibold text-status-ok">
+                          <span
+                            className={cn(
+                              "font-semibold",
+                              lot.available_weight_kg > 0
+                                ? "text-status-ok"
+                                : "text-muted-foreground",
+                            )}
+                          >
                             {formatKg(lot.available_weight_kg)}
                           </span>
                           <span className="block text-[11.5px] text-muted-foreground">
@@ -375,7 +408,7 @@ export function FactoryPortal() {
                             size="sm"
                             disabled={disabledReserve}
                             onClick={() => setReserveTarget(lot)}
-                            className="h-7 gap-1 rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground hover:bg-primary-hover disabled:opacity-45"
+                            className="text-xs"
                           >
                             <PackagePlus
                               className="size-3"
@@ -390,6 +423,18 @@ export function FactoryPortal() {
                 </TableBody>
               </Table>
             </div>
+            <div className="flex flex-col gap-1 border-t border-border-subtle bg-surface-subtle/50 px-4 py-2 text-[11.5px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+              <span className="tabular-nums">
+                Hiển thị {filteredItems.length} / {allItems.length} lô nguyên
+                liệu ({filteredSummary.availableCount} lô khả dụng)
+              </span>
+              <span className="font-medium text-heading tabular-nums">
+                {filteredSummary.cratesSum} sọt ·{" "}
+                {formatKg(filteredSummary.availSum)} /{" "}
+                {formatKg(filteredSummary.declSum)}
+              </span>
+            </div>
+            </>
           )}
         </section>
       </div>
@@ -398,7 +443,7 @@ export function FactoryPortal() {
         aria-label="Thông tin tiếp nhận và nguồn cung"
         className="space-y-3.5 xl:sticky xl:top-16"
       >
-        <section className="space-y-3 rounded-lg border border-border bg-card p-4">
+        <section className="space-y-3 rounded-xl border border-border bg-card p-4">
           <div className="flex items-start gap-2">
             <Factory
               className="mt-0.5 size-4 shrink-0 text-primary"
@@ -415,16 +460,9 @@ export function FactoryPortal() {
                   </span>
                 ) : null}
                 {org ? (
-                  <span
-                    className={cn(
-                      "rounded-full border px-2 py-0.5 text-[10.5px] font-medium",
-                      org.is_verified
-                        ? "border-status-ok-border bg-status-ok-bg text-status-ok"
-                        : "border-status-warn-border bg-status-warn-bg text-status-warn",
-                    )}
-                  >
+                  <StatusDot tone={org.is_verified ? "ok" : "warn"}>
                     {org.is_verified ? "Đã xác minh" : "Chờ xác minh"}
-                  </span>
+                  </StatusDot>
                 ) : null}
               </div>
             </div>
@@ -456,7 +494,7 @@ export function FactoryPortal() {
                 {factory.process_types.map((proc) => (
                   <span
                     key={proc}
-                    className="rounded-full border border-border bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-heading"
+                    className="rounded border border-border-subtle bg-surface-subtle px-1.5 py-0.5 text-[11px] font-medium text-heading"
                   >
                     {PROCESS_LABELS[proc] ?? proc}
                   </span>
@@ -464,7 +502,7 @@ export function FactoryPortal() {
                 {factory.accepted_cultivars.map((cult) => (
                   <span
                     key={cult}
-                    className="rounded-full border border-accent-border bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent-ink"
+                    className="rounded border border-accent-border bg-accent-soft px-1.5 py-0.5 text-[11px] font-medium text-accent-ink"
                   >
                     {CULTIVAR_LABELS[cult]}
                   </span>
@@ -484,30 +522,46 @@ export function FactoryPortal() {
 
           <Link
             href="/organization"
-            className="inline-flex items-center gap-1 border-t border-border-subtle pt-2.5 text-xs font-medium text-primary hover:underline"
+            className="flex items-center gap-1 border-t border-border-subtle pt-2.5 text-xs font-medium text-primary hover:underline"
           >
             <span>Cập nhật hồ sơ xưởng</span>
             <ArrowRight className="size-3" aria-hidden="true" />
           </Link>
         </section>
 
-        <section className="space-y-2.5 rounded-lg border border-border bg-card p-4">
+        <section className="space-y-2.5 rounded-xl border border-border bg-card p-4">
           <h2 className="font-heading text-[13px] font-semibold text-heading">
             Nguồn cung khả dụng theo giống
           </h2>
 
-          <dl className="space-y-1.5 text-xs">
-            <div className="flex items-center justify-between gap-2">
-              <dt className="text-muted-foreground">Xoài Keo</dt>
-              <dd className="font-semibold text-status-ok tabular-nums">
-                {formatKg(stats.xoaiKeoAvailableKg)}
-              </dd>
+          <dl className="space-y-2.5 text-xs">
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-muted-foreground">Xoài Keo</dt>
+                <dd className="font-semibold text-status-ok tabular-nums">
+                  {formatKg(stats.xoaiKeoAvailableKg)}
+                </dd>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-subtle">
+                <div
+                  className="h-full rounded-full bg-chart-3 transition-all"
+                  style={{ width: `${stats.xoaiKeoPct}%` }}
+                />
+              </div>
             </div>
-            <div className="flex items-center justify-between gap-2">
-              <dt className="text-muted-foreground">Xoài Đài Loan</dt>
-              <dd className="font-semibold text-status-ok tabular-nums">
-                {formatKg(stats.xoaiDaiLoanAvailableKg)}
-              </dd>
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-muted-foreground">Xoài Đài Loan</dt>
+                <dd className="font-semibold text-status-ok tabular-nums">
+                  {formatKg(stats.xoaiDaiLoanAvailableKg)}
+                </dd>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-subtle">
+                <div
+                  className="h-full rounded-full bg-chart-3 transition-all"
+                  style={{ width: `${stats.xoaiDaiLoanPct}%` }}
+                />
+              </div>
             </div>
           </dl>
 

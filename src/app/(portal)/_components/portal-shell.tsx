@@ -6,16 +6,16 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowUpRight,
   Building2,
+  CalendarDays,
+  Check,
   ChevronsUpDown,
-  ClipboardCheck,
-  Factory,
   Home,
   LogOut,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
-  Route,
-  Sprout,
+  QrCode,
+  Smartphone,
 } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { UserAvatar } from "@/components/media/user-avatar";
@@ -37,8 +37,16 @@ import {
 } from "@/components/animate-ui/components/radix/sheet";
 import { useCurrentUser, useLogout } from "@/app/(auth)/_queries";
 import {
+  ADMIN_WORKSPACE_ORDER,
+  WORKSPACES,
+  getNavForWorkspace,
+  getPageMeta,
+  resolveWorkspace,
+  type NavBadgeTone,
+  type PortalNavItem,
+} from "@/lib/portal-nav";
+import {
   ROLE_LABELS,
-  canRoleAccessPath,
   canRoleCreateLot,
   canRoleGradeOrSign,
   canRoleReserveLot,
@@ -46,23 +54,18 @@ import {
 import { useOpsUIStore } from "@/store/ops-ui-provider";
 import { cn } from "@/lib/utils";
 
-const PORTAL_NAV = [
-  {
-    href: "/grower",
-    label: "Nhà vườn / HTX",
-    Icon: Sprout,
-  },
-  {
-    href: "/qa",
-    label: "Kiểm định QC/QA",
-    Icon: ClipboardCheck,
-  },
-  {
-    href: "/factory",
-    label: "Nhà máy chế biến",
-    Icon: Factory,
-  },
-];
+const BADGE_TONE_CLASSES: Record<NavBadgeTone, string> = {
+  emerald: "bg-emerald-500 text-emerald-950",
+  warn: "bg-amber-500/20 text-amber-300",
+  err: "bg-red-500/20 text-red-300",
+  neutral: "bg-zinc-800 text-zinc-300",
+};
+
+function isNavItemActive(pathname: string, item: PortalNavItem): boolean {
+  if (item.external) return false;
+  if (item.exact) return pathname === item.href;
+  return pathname === item.href || pathname.startsWith(`${item.href}/`);
+}
 
 function PortalSidebarContent({
   collapsed,
@@ -75,9 +78,10 @@ function PortalSidebarContent({
   const router = useRouter();
   const { data: user } = useCurrentUser();
   const logoutMutation = useLogout();
-  const visibleNav = PORTAL_NAV.filter((item) =>
-    user ? canRoleAccessPath(user.role, item.href) : true,
-  );
+
+  const activeWorkspaceKey = resolveWorkspace(user?.role, pathname);
+  const workspace = getNavForWorkspace(activeWorkspaceKey);
+  const isAdmin = user?.role === "admin";
 
   async function handleLogout() {
     try {
@@ -92,7 +96,7 @@ function PortalSidebarContent({
 
   return (
     <div className="flex h-full flex-col justify-between bg-sidebar px-2.5 py-3.5 text-sidebar-foreground">
-      <div>
+      <div className="min-h-0 flex-1 overflow-y-auto">
         <Link
           href="/"
           onClick={onNavigate}
@@ -103,45 +107,117 @@ function PortalSidebarContent({
         >
           <BrandMark size="sm" />
           {!collapsed ? (
-            <p className="truncate font-heading text-[14px] font-semibold tracking-[-0.02em] text-[#fffdf8]">
-              UglyFruit Supply
-            </p>
+            <div className="min-w-0 leading-tight">
+              <p className="truncate font-heading text-[14px] font-semibold tracking-[-0.02em] text-white">
+                UglyFruit Supply
+              </p>
+              <p className="truncate text-[10.5px] text-sidebar-muted">
+                Cổng vận hành chuỗi cung
+              </p>
+            </div>
           ) : null}
         </Link>
 
         <nav aria-label="Điều hướng cổng vận hành" className="mt-3 space-y-4">
+          {isAdmin && !collapsed ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Chuyển không gian làm việc"
+                  className="flex h-8.5 w-full items-center justify-between gap-2 rounded-md border border-sidebar-border bg-sidebar-card px-2.5 text-left text-xs font-medium text-white transition-colors hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-sidebar-ring"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span
+                      className="size-1.5 shrink-0 rounded-full bg-emerald-500"
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{workspace.shortLabel}</span>
+                  </span>
+                  <ChevronsUpDown
+                    className="size-3.5 shrink-0 text-sidebar-muted"
+                    aria-hidden="true"
+                  />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent side="bottom" align="start" className="w-52">
+                <DropdownMenuLabel className="text-[11px] font-medium text-muted-foreground">
+                  Chuyển không gian (Admin)
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {ADMIN_WORKSPACE_ORDER.map((key) => {
+                  const target = WORKSPACES[key];
+                  const selected = key === activeWorkspaceKey;
+                  return (
+                    <DropdownMenuItem
+                      key={key}
+                      onSelect={() => {
+                        onNavigate?.();
+                        router.push(target.defaultHref);
+                      }}
+                      className="flex cursor-pointer items-center justify-between gap-2 text-xs font-medium"
+                    >
+                      <span className="truncate">{target.shortLabel}</span>
+                      {selected ? (
+                        <Check
+                          className="size-3.5 shrink-0 text-accent-ink"
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                    </DropdownMenuItem>
+                  );
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
+
           <div className="space-y-0.5">
             {!collapsed ? (
               <p className="mb-1 px-2.5 text-[10px] font-medium uppercase tracking-[0.07em] text-sidebar-muted/75">
-                Vận hành
+                {workspace.sectionTitle}
               </p>
             ) : null}
-            {visibleNav.map((item) => {
-              const active =
-                pathname === item.href || pathname.startsWith(`${item.href}/`);
+            {workspace.items.map((item) => {
+              const active = isNavItemActive(pathname, item);
               const Icon = item.Icon;
               return (
                 <Link
-                  key={item.href}
+                  key={`${workspace.key}-${item.href}`}
                   href={item.href}
                   onClick={onNavigate}
                   aria-current={active ? "page" : undefined}
                   title={collapsed ? item.label : undefined}
                   className={cn(
-                    "flex h-8.5 items-center gap-2 rounded-md px-2.5 text-[13px] transition-colors",
+                    "flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors",
                     collapsed ? "justify-center px-0" : "",
                     active
                       ? "bg-sidebar-primary font-semibold text-sidebar-primary-foreground"
-                      : "font-medium text-sidebar-foreground/85 hover:bg-sidebar-card hover:text-[#fffdf8]",
+                      : "font-medium text-sidebar-foreground/85 hover:bg-sidebar-card hover:text-white",
                   )}
                 >
-                  <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                  <Icon className="size-4 shrink-0" aria-hidden="true" />
                   {!collapsed ? (
                     <>
-                      <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                      {active ? (
+                      <span className="min-w-0 flex-1 truncate">
+                        {item.label}
+                      </span>
+                      {item.external ? (
+                        <ArrowUpRight
+                          className="size-3 shrink-0 text-sidebar-muted"
+                          aria-hidden="true"
+                        />
+                      ) : item.badge ? (
                         <span
-                          className="size-1.5 shrink-0 rounded-full bg-[#f2bf56]"
+                          className={cn(
+                            "shrink-0 rounded-full px-1.5 py-1 font-mono text-[10px] font-medium leading-none tabular-nums",
+                            BADGE_TONE_CLASSES[item.badge.tone],
+                          )}
+                        >
+                          {item.badge.text}
+                        </span>
+                      ) : active ? (
+                        <span
+                          className="size-1.5 shrink-0 rounded-full bg-emerald-500"
                           aria-hidden="true"
                         />
                       ) : null}
@@ -150,33 +226,12 @@ function PortalSidebarContent({
                 </Link>
               );
             })}
-
-            <Link
-              href="/consolidation"
-              onClick={onNavigate}
-              title={collapsed ? "Gom chuyến" : undefined}
-              className={cn(
-                "flex h-8.5 items-center gap-2 rounded-md px-2.5 text-[13px] font-medium text-sidebar-foreground/85 transition-colors hover:bg-sidebar-card hover:text-[#fffdf8]",
-                collapsed ? "justify-center px-0" : "",
-              )}
-            >
-              <Route className="size-3.5 shrink-0" aria-hidden="true" />
-              {!collapsed ? (
-                <>
-                  <span className="min-w-0 flex-1 truncate">Gom chuyến</span>
-                  <ArrowUpRight
-                    className="size-3 shrink-0 text-sidebar-muted"
-                    aria-hidden="true"
-                  />
-                </>
-              ) : null}
-            </Link>
           </div>
 
           <div className="space-y-0.5 border-t border-sidebar-border pt-3">
             {!collapsed ? (
               <p className="mb-1 px-2.5 text-[10px] font-medium uppercase tracking-[0.07em] text-sidebar-muted/75">
-                Tổ chức
+                Tổ chức &amp; Truy xuất
               </p>
             ) : null}
             {(() => {
@@ -190,14 +245,14 @@ function PortalSidebarContent({
                   aria-current={orgActive ? "page" : undefined}
                   title={collapsed ? "Hồ sơ tổ chức" : undefined}
                   className={cn(
-                    "flex h-8 items-center gap-2 rounded-md px-2.5 text-[12.5px] transition-colors",
+                    "flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors",
                     collapsed ? "justify-center px-0" : "",
                     orgActive
                       ? "bg-sidebar-primary font-semibold text-sidebar-primary-foreground"
-                      : "font-medium text-sidebar-foreground/80 hover:bg-sidebar-card hover:text-[#fffdf8]",
+                      : "font-medium text-sidebar-foreground/80 hover:bg-sidebar-card hover:text-white",
                   )}
                 >
-                  <Building2 className="size-3.5 shrink-0" aria-hidden="true" />
+                  <Building2 className="size-4 shrink-0" aria-hidden="true" />
                   {!collapsed ? (
                     <>
                       <span className="min-w-0 flex-1 truncate">
@@ -205,7 +260,7 @@ function PortalSidebarContent({
                       </span>
                       {orgActive ? (
                         <span
-                          className="size-1.5 shrink-0 rounded-full bg-[#f2bf56]"
+                          className="size-1.5 shrink-0 rounded-full bg-emerald-500"
                           aria-hidden="true"
                         />
                       ) : null}
@@ -216,15 +271,61 @@ function PortalSidebarContent({
             })()}
 
             <Link
+              href="/trace/LOT-DN-04"
+              onClick={onNavigate}
+              title={collapsed ? "QR công khai (Tầng 1)" : undefined}
+              className={cn(
+                "flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px] font-medium text-sidebar-foreground/80 transition-colors hover:bg-sidebar-card hover:text-white",
+                collapsed ? "justify-center px-0" : "",
+              )}
+            >
+              <QrCode className="size-4 shrink-0" aria-hidden="true" />
+              {!collapsed ? (
+                <>
+                  <span className="min-w-0 flex-1 truncate">
+                    QR công khai (Tầng 1)
+                  </span>
+                  <ArrowUpRight
+                    className="size-3 shrink-0 text-sidebar-muted"
+                    aria-hidden="true"
+                  />
+                </>
+              ) : null}
+            </Link>
+
+            <Link
+              href="/d/TRIP-2612-01"
+              onClick={onNavigate}
+              title={collapsed ? "Mobile ePOD tài xế" : undefined}
+              className={cn(
+                "flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px] font-medium text-sidebar-foreground/80 transition-colors hover:bg-sidebar-card hover:text-white",
+                collapsed ? "justify-center px-0" : "",
+              )}
+            >
+              <Smartphone className="size-4 shrink-0" aria-hidden="true" />
+              {!collapsed ? (
+                <>
+                  <span className="min-w-0 flex-1 truncate">
+                    Mobile ePOD tài xế
+                  </span>
+                  <ArrowUpRight
+                    className="size-3 shrink-0 text-sidebar-muted"
+                    aria-hidden="true"
+                  />
+                </>
+              ) : null}
+            </Link>
+
+            <Link
               href="/"
               onClick={onNavigate}
               title={collapsed ? "Trang chủ" : undefined}
               className={cn(
-                "flex h-8 items-center gap-2 rounded-md px-2.5 text-[12.5px] font-medium text-sidebar-muted transition-colors hover:bg-sidebar-card hover:text-[#fffdf8]",
+                "flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px] font-medium text-sidebar-muted transition-colors hover:bg-sidebar-card hover:text-white",
                 collapsed ? "justify-center px-0" : "",
               )}
             >
-              <Home className="size-3.5 shrink-0" aria-hidden="true" />
+              <Home className="size-4 shrink-0" aria-hidden="true" />
               {!collapsed ? <span className="truncate">Trang chủ</span> : null}
             </Link>
           </div>
@@ -252,7 +353,7 @@ function PortalSidebarContent({
                 {!collapsed ? (
                   <>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-semibold leading-tight text-[#fffdf8]">
+                      <p className="truncate text-xs font-semibold leading-tight text-white">
                         {user.full_name}
                       </p>
                       <p className="truncate text-[11px] leading-tight text-sidebar-muted">
@@ -325,27 +426,18 @@ export function PortalShell({ children }: { children: ReactNode }) {
   const toggleSidebar = useOpsUIStore((state) => state.toggleSidebar);
   const { data: user } = useCurrentUser();
 
-  const heading = pathname.startsWith("/grower")
-    ? "Cổng HTX / Nhà vườn"
-    : pathname.startsWith("/qa")
-      ? "Cổng Kiểm định QC/QA"
-      : pathname.startsWith("/organization")
-        ? "Hồ sơ tổ chức"
-        : "Cổng Nhà máy chế biến";
+  const pageMeta = getPageMeta(pathname);
 
-  const roleHint = pathname.startsWith("/organization")
-    ? null
-    : pathname.startsWith("/grower")
+  const roleHint =
+    pathname === "/grower"
       ? user && !canRoleCreateLot(user.role)
         ? "Chế độ chỉ xem — chỉ tài khoản Nhà vườn / HTX mới có thể khai báo lô."
         : null
-      : pathname.startsWith("/qa")
+      : pathname === "/qa"
         ? user && !canRoleGradeOrSign(user.role)
           ? "Chế độ chỉ xem — chỉ tài khoản Kiểm định QC/QA mới có thể lập và ký phiếu."
           : null
-        : pathname.startsWith("/factory") &&
-            user &&
-            !canRoleReserveLot(user.role)
+        : pathname === "/factory" && user && !canRoleReserveLot(user.role)
           ? "Chế độ chỉ xem — chỉ tài khoản Nhà máy chế biến mới có thể giữ chỗ lô."
           : null;
 
@@ -354,7 +446,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
       <aside
         className={cn(
           "hidden shrink-0 border-r border-sidebar-border transition-[width] duration-200 lg:block",
-          sidebarCollapsed ? "w-[58px]" : "w-[220px]",
+          sidebarCollapsed ? "w-[58px]" : "w-[232px]",
         )}
       >
         <div className="sticky top-0 h-screen">
@@ -363,7 +455,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-12 items-center justify-between gap-2.5 border-b border-border-subtle bg-background/90 px-4 backdrop-blur-xs sm:px-5 lg:px-6">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2.5 border-b border-border-subtle bg-background/90 px-4 backdrop-blur-xs sm:px-5 lg:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger asChild>
@@ -376,7 +468,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
                   <Menu className="size-4" aria-hidden="true" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-[236px] border-0 p-0">
+              <SheetContent side="left" className="w-[248px] border-0 p-0">
                 <SheetHeader className="sr-only">
                   <SheetTitle>Menu UglyFruit Supply</SheetTitle>
                 </SheetHeader>
@@ -403,12 +495,39 @@ export function PortalShell({ children }: { children: ReactNode }) {
               )}
             </Button>
 
-            <h1 className="truncate font-heading text-[15px] font-semibold leading-tight tracking-[-0.015em] text-heading">
-              {heading}
-            </h1>
+            <div className="flex min-w-0 items-center gap-1.5">
+              <span className="hidden truncate text-[12px] font-medium text-muted-foreground md:inline">
+                {pageMeta.section}
+              </span>
+              <span
+                className="hidden text-[12px] text-muted-foreground/60 md:inline"
+                aria-hidden="true"
+              >
+                ›
+              </span>
+              <h1 className="truncate font-heading text-[14.5px] font-semibold leading-tight tracking-[-0.015em] text-heading">
+                {pageMeta.title}
+              </h1>
+            </div>
           </div>
 
-          {!user ? (
+          {user ? (
+            <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
+              <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border-subtle bg-surface-subtle px-2.5 text-[11.5px] font-medium text-muted-foreground tabular-nums">
+                <CalendarDays className="size-3 shrink-0" aria-hidden="true" />
+                <span suppressHydrationWarning>
+                  {new Intl.DateTimeFormat("vi-VN", {
+                    day: "2-digit",
+                    month: "2-digit",
+                    year: "numeric",
+                  }).format(new Date())}
+                </span>
+              </span>
+              <span className="inline-flex h-7 items-center rounded-md border border-accent-border bg-accent-soft px-2.5 text-[11.5px] font-semibold text-accent-ink">
+                {ROLE_LABELS[user.role]}
+              </span>
+            </div>
+          ) : (
             <Button
               asChild
               variant="outline"
@@ -416,18 +535,18 @@ export function PortalShell({ children }: { children: ReactNode }) {
             >
               <Link href="/login">Đăng nhập</Link>
             </Button>
-          ) : null}
+          )}
         </header>
 
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-4 px-4 py-4 sm:px-5 lg:px-6"
+          className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col has-data-full-bleed:max-w-none gap-4 px-4 py-4 sm:px-5 lg:px-6"
         >
           {roleHint ? (
             <p
               role="status"
-              className="rounded-lg border border-status-warn-border bg-status-warn-bg px-3.5 py-2 text-xs font-medium text-status-warn"
+              className="rounded-md border border-status-warn-border bg-status-warn-bg px-3.5 py-2 text-xs font-medium text-status-warn"
             >
               {roleHint}
             </p>

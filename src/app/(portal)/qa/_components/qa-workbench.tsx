@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { AlertTriangle, RotateCcw, Search } from "lucide-react";
+import { AlertTriangle, CircleAlert, RotateCcw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,6 +22,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { EmptyState } from "@/components/empty-state";
+import { InlineAlert } from "@/components/inline-alert";
+import { KpiStrip } from "@/components/kpi-strip";
 import { LotStatusBadge, SpecStatusBadge } from "@/components/status-badges";
 import {
   extractBrix,
@@ -85,6 +88,9 @@ export function QAWorkbench() {
     const awaitingQaCount = allLots.filter(isAwaitingQaOrSign).length;
     const pureeReadyCount = allLots.filter(isLotPureeReady).length;
     const awaitingMeasurementCount = allLots.filter(needsFirmnessMeasurement).length;
+    const lowSampleCount = allLots.filter((lot) =>
+      Boolean(lot.latest_grading_card?.low_sample_power),
+    ).length;
     const signedCount = allLots.filter(isSignedCard).length;
 
     return {
@@ -93,6 +99,7 @@ export function QAWorkbench() {
       awaitingQaCount,
       pureeReadyCount,
       awaitingMeasurementCount,
+      lowSampleCount,
       signedCount,
     };
   }, [allLots]);
@@ -136,71 +143,56 @@ export function QAWorkbench() {
     return (
       <SpecStatusBadge
         status={spec.status}
-        label={getShortSpecLabel(spec, lineKey, lowSample)}
+        label={getShortSpecLabel(spec, lowSample)}
       />
     );
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <dl
-        aria-label="Chỉ số kiểm định chất lượng"
-        className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border-subtle lg:grid-cols-4"
-      >
-        <div className="bg-card px-4 py-3">
-          <dt className="text-[11.5px] font-medium text-muted-foreground">
-            Tổng lô đang quản lý
-          </dt>
-          <dd className="mt-1 font-heading text-[19px] font-semibold leading-tight tracking-[-0.015em] text-heading tabular-nums">
-            {stats.totalLots} lô
-          </dd>
-          <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
-            {formatKg(stats.totalKg)} tổng khai báo
-          </p>
-        </div>
-
-        <div className="bg-card px-4 py-3">
-          <dt className="text-[11.5px] font-medium text-muted-foreground">
-            Chờ kiểm định / ký
-          </dt>
-          <dd
-            className={cn(
-              "mt-1 font-heading text-[19px] font-semibold leading-tight tracking-[-0.015em] tabular-nums",
-              stats.awaitingQaCount > 0 ? "text-status-warn" : "text-heading",
-            )}
-          >
-            {stats.awaitingQaCount} lô
-          </dd>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
-            Cần lập hoặc ký phiếu
-          </p>
-        </div>
-
-        <div className="bg-card px-4 py-3">
-          <dt className="text-[11.5px] font-medium text-muted-foreground">
-            Đạt chuẩn Puree
-          </dt>
-          <dd className="mt-1 font-heading text-[19px] font-semibold leading-tight tracking-[-0.015em] text-status-ok tabular-nums">
-            {stats.pureeReadyCount} lô
-          </dd>
-        </div>
-
-        <div className="bg-card px-4 py-3">
-          <dt className="text-[11.5px] font-medium text-muted-foreground">
-            Chờ đo bổ sung
-          </dt>
-          <dd className="mt-1 font-heading text-[19px] font-semibold leading-tight tracking-[-0.015em] text-heading tabular-nums">
-            {stats.awaitingMeasurementCount} lô
-          </dd>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
-            Thiếu phép đo thiết bị
-          </p>
-        </div>
-      </dl>
+      <KpiStrip
+        label="Chỉ số kiểm định chất lượng"
+        items={[
+          {
+            label: "Tổng lô đang quản lý",
+            value: `${stats.totalLots} lô`,
+            hint: `${formatKg(stats.totalKg)} tổng khai báo`,
+          },
+          {
+            label: "Chờ kiểm định / ký",
+            value: `${stats.awaitingQaCount} lô`,
+            hint:
+              stats.awaitingQaCount > 0
+                ? "Cần lập hoặc ký phiếu"
+                : "Không có phiếu tồn đọng",
+            tone: stats.awaitingQaCount > 0 ? "warn" : "default",
+            highlight: stats.awaitingQaCount > 0,
+          },
+          {
+            label: "Đạt chuẩn Puree",
+            value: `${stats.pureeReadyCount} lô`,
+            hint: "Sẵn sàng chào nhà máy",
+            tone: "ok",
+          },
+          {
+            label: "Chờ đo bổ sung",
+            value: `${stats.awaitingMeasurementCount} lô`,
+            hint:
+              stats.awaitingMeasurementCount > 0 && stats.lowSampleCount > 0
+                ? `Thiếu phép đo · ${stats.lowSampleCount} lô mẫu thấp`
+                : stats.awaitingMeasurementCount > 0
+                  ? "Thiếu phép đo thiết bị"
+                  : stats.lowSampleCount > 0
+                    ? `${stats.lowSampleCount} lô mẫu thấp (n < 48)`
+                    : "Đủ phép đo thiết bị",
+            tone: stats.awaitingMeasurementCount > 0 ? "warn" : "default",
+          },
+        ]}
+      />
 
       <section
         aria-label="Danh sách lô và đánh giá dây chuyền chế biến"
-        className="overflow-hidden rounded-lg border border-border bg-card"
+        className="overflow-hidden rounded-xl border border-border bg-card"
       >
         <div className="flex flex-col gap-2.5 border-b border-border-subtle px-4 py-2.5 md:flex-row md:items-center md:justify-between">
           <h2 className="font-heading text-sm font-semibold text-heading">
@@ -250,7 +242,7 @@ export function QAWorkbench() {
                 placeholder="Tìm mã lô, tên HTX hoặc tỉnh…"
                 value={lotFilters.search}
                 onChange={(e) => setLotFilters({ search: e.target.value })}
-                className="h-8 rounded-md bg-card pl-8 text-[13px]"
+                className="pl-8 text-[13px]"
               />
             </div>
           </div>
@@ -318,34 +310,30 @@ export function QAWorkbench() {
             <Skeleton className="h-10 w-full" />
           </div>
         ) : lotsQuery.isError ? (
-          <div
-            role="alert"
-            className="flex flex-col items-start gap-1.5 p-5 text-[13px] text-status-err"
+          <InlineAlert
+            tone="err"
+            title="Không thể tải danh sách lô"
+            className="m-4"
           >
-            <span className="flex items-center gap-2 font-semibold">
-              <AlertTriangle className="size-4" aria-hidden="true" />
-              Không thể tải danh sách lô
-            </span>
-            <p className="text-muted-foreground">
-              {lotsQuery.error instanceof Error ? lotsQuery.error.message : ""}
-            </p>
-          </div>
+            {lotsQuery.error instanceof Error ? lotsQuery.error.message : null}
+          </InlineAlert>
         ) : displayedLots.length === 0 ? (
-          <div className="space-y-1 p-8 text-center text-[13px] text-muted-foreground">
-            {hasActiveFilter ? (
-              <p>Không tìm thấy lô phù hợp điều kiện lọc.</p>
-            ) : (
-              <>
-                <p className="font-semibold text-heading">
-                  Chưa có lô hàng nào cần kiểm định
-                </p>
-                <p className="text-xs">
-                  Các lô do nhà vườn / HTX khai báo sẽ hiển thị tại đây để lập
-                  phiếu và ký xác nhận.
-                </p>
-              </>
-            )}
-          </div>
+          hasActiveFilter ? (
+            <EmptyState
+              title="Chưa có lô nào khớp bộ lọc"
+              action={
+                <Button type="button" onClick={resetLotFilters}>
+                  Xóa bộ lọc
+                </Button>
+              }
+            >
+              Xóa bộ lọc để xem lại toàn bộ lô.
+            </EmptyState>
+          ) : (
+            <EmptyState title="Chưa có lô hàng nào cần kiểm định">
+              Lô do nhà vườn / HTX khai báo sẽ hiện ở đây để lập phiếu và ký.
+            </EmptyState>
+          )
         ) : (
           <>
             <p className="border-b border-border-subtle bg-surface-subtle/50 px-4 py-1 text-[11px] font-medium text-muted-foreground lg:hidden">
@@ -410,7 +398,10 @@ export function QAWorkbench() {
                         onClick={() => setSelectedLotId(lot.id)}
                         className={cn(
                           "cursor-pointer border-b border-border-subtle bg-card transition-colors hover:bg-surface-subtle/60",
-                          isSelected && "bg-accent-soft",
+                          lowSample &&
+                            !isSelected &&
+                            "bg-row-urgent hover:bg-row-urgent/80",
+                          isSelected && "bg-accent-soft hover:bg-accent-soft",
                         )}
                       >
                         <TableCell className="px-3.5 py-2.5 align-middle">
@@ -444,12 +435,18 @@ export function QAWorkbench() {
                           </span>
                           <span
                             className={cn(
-                              "mt-0.5 block font-mono text-[11px]",
+                              "mt-0.5 flex items-center gap-1 font-mono text-[11px]",
                               lowSample
                                 ? "font-semibold text-status-err"
                                 : "text-muted-foreground",
                             )}
                           >
+                            {lowSample ? (
+                              <CircleAlert
+                                className="size-3 shrink-0"
+                                aria-label="Cỡ mẫu thấp"
+                              />
+                            ) : null}
                             {card ? `n=${card.fruits_inspected}/60` : "Chưa lấy mẫu"}
                           </span>
                         </TableCell>
@@ -474,6 +471,27 @@ export function QAWorkbench() {
                   })}
                 </TableBody>
               </Table>
+            </div>
+            <div className="flex flex-col gap-1.5 border-t border-border-subtle bg-surface-subtle/40 px-4 py-2 text-[11px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+              <p className="flex items-start gap-1.5 sm:items-center">
+                <AlertTriangle
+                  className="mt-0.5 size-3.5 shrink-0 text-status-err sm:mt-0"
+                  aria-hidden="true"
+                />
+                <span>
+                  Mẫu đỏ (
+                  <span className="font-mono font-semibold text-status-err">
+                    n=X/60
+                  </span>
+                  , <span className="font-mono">low_sample_power</span>) có cỡ
+                  mẫu &lt; Wilson <span className="tabular-nums">n ≥ 48</span> —
+                  cần lấy bổ sung trước khi ký phiếu.
+                </span>
+              </p>
+              <p className="shrink-0 tabular-nums">
+                Hiển thị {displayedLots.length} / {allLots.length} lô · Bấm dòng
+                để mở phiếu
+              </p>
             </div>
           </>
         )}
