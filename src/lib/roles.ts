@@ -80,7 +80,13 @@ export function canRoleAccessPath(
     case "factory_kcs":
       return matches("/qa");
     case "admin":
-      return matches("/grower") || matches("/factory") || matches("/qa");
+      return (
+        matches("/grower") ||
+        matches("/factory") ||
+        matches("/qa") ||
+        matches("/admin") ||
+        matches("/carrier")
+      );
     default:
       return false;
   }

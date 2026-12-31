@@ -115,16 +115,11 @@ export function extractFirmness(lot: LotRead): number | null {
 
 export function getShortSpecLabel(
   spec: FactorySpecEvaluation | null,
-  lineKey: FactoryLineKey,
   lowSamplePower: boolean,
 ): string {
   if (!spec) return "Chờ phiếu";
   if (spec.status === "eligible") {
-    return lineKey === "puree"
-      ? "Puree: Đạt"
-      : lineKey === "juice"
-        ? "Nước ép: Đạt"
-        : "Sấy dẻo: Đạt";
+    return "Đạt chuẩn";
   }
   const reason = (spec.reason ?? "").toLowerCase();
   if (lowSamplePower || reason.includes("mẫu") || reason.includes("thiếu")) {

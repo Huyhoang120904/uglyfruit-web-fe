@@ -40,7 +40,7 @@ export function LandingFrame({ children, className }: { children: ReactNode; cla
   useEffect(() => {
     if (reduced || !root.current || !("IntersectionObserver" in window)) return;
     const blocks = root.current.querySelectorAll(
-      "main :is(h1, h2, .lead, .eyebrow, .partner-row, .journey-text article, dt, dd, .trace-list h3, .trace-list p, details, .freight-action, .crate-photo, .cost-photo)"
+      "main :is(h1, h2, .lead, .partner-row, .journey-text article, dt, dd, .trace-list h3, .trace-list p, details, .freight-action, .crate-photo, .cost-photo)"
     );
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {

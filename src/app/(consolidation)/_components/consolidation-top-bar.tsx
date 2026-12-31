@@ -40,7 +40,7 @@ export function ConsolidationTopBar() {
           </span>
         </Link>
 
-        <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-sidebar-primary px-2.5 text-[11px] font-semibold tracking-wide text-[#f2bf56]">
+        <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-sidebar-border bg-sidebar-primary px-2.5 text-[11px] font-semibold tracking-wide text-emerald-400">
           <Route className="size-3" aria-hidden="true" />
           VietMap
         </span>

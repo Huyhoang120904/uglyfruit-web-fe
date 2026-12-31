@@ -14,6 +14,7 @@ export function RegistrationLinks({ descriptions = false }: { descriptions?: boo
           <Icon size={21} aria-hidden="true" />
           <span>{label}
             {descriptions && <small>{value === "grower" ? "Báo lô xoài cần gửi" : "Chọn lô và hẹn giờ nhận"}</small>}
+            {descriptions && <b>Đăng ký ngay</b>}
           </span>
           <ArrowUpRight size={19} aria-hidden="true" />
         </Link>

@@ -30,18 +30,18 @@ export function RouteSection() {
           <Orchard travel={travel} reduced={!!reduced} />
           <g transform="translate(0 116)">
           <path d="M100 150H580" stroke="#88aa96" strokeWidth="2" strokeDasharray="5 7" />
-          <motion.path d="M100 150H580" stroke="#ffca65" strokeWidth="4" style={{ pathLength: reduced ? 1 : travel }} />
+          <motion.path d="M100 150H580" stroke="#2c6e58" strokeWidth="4" style={{ pathLength: reduced ? 1 : travel }} />
           {["Nhà vườn", "Điểm gom", "Xưởng chế biến"].map((name, i) => (
             <g key={name} transform={`translate(${100 + 240*i} 150)`}>
-              <circle r="8" fill="#1d3025" stroke="#ffca65" strokeWidth="3" />
-              <text y="42" textAnchor="middle" fill="white" fontWeight="600" fontSize="24">{name}</text>
+              <circle r="8" fill="#ffffff" stroke="#2c6e58" strokeWidth="3" />
+              <text y="42" textAnchor="middle" fill="#10211a" fontWeight="600" fontSize="24">{name}</text>
             </g>
           ))}
           <motion.g style={{ x: reduced ? 580 : x }}>
             <FreightTruck travel={travel} loading={loading} opacity={opacity} reduced={!!reduced} />
           </motion.g>
           <motion.g style={reduced ? undefined : { opacity: split }}>
-            <text x="340" y="254" fill="#efb84c" fontSize="23" textAnchor="middle">Cước vựa A　 +　 Cước vựa B　 =　 Cước chuyến</text>
+            <text x="340" y="254" fill="#2c6e58" fontWeight="600" fontSize="22" textAnchor="middle">Cước vựa A　 +　 Cước vựa B　 =　 Cước chuyến</text>
           </motion.g>
           </g>
         </svg>
@@ -49,7 +49,6 @@ export function RouteSection() {
       <div className="journey-text">
         {stages.map(([label, title, copy], i) => (
           <article key={label} id={i === 1 ? "ghep-chuyen" : undefined}>
-            <p className="eyebrow">0{i+1} / {label}</p>
             <h3>{title}</h3>
             <p>{copy}</p>
           </article>

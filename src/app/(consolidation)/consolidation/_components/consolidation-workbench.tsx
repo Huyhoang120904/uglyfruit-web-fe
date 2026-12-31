@@ -599,7 +599,7 @@ export function ConsolidationWorkbench() {
 
           {/* Nội dung theo từng chế độ */}
           {sourceMode === "real_db" ? (
-            <section className="space-y-3 rounded-lg border border-border bg-card p-3.5">
+            <section className="space-y-3 rounded-xl border border-border bg-card p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-heading text-sm font-semibold text-heading">
                   Chọn lô &amp; nhà máy thực tế
@@ -736,7 +736,7 @@ export function ConsolidationWorkbench() {
               )}
             </section>
           ) : (
-            <section className="space-y-3 rounded-lg border border-border bg-card p-3.5">
+            <section className="space-y-3 rounded-xl border border-border bg-card p-3.5">
               {/* Banner nhãn mô phỏng bắt buộc */}
               <div className="flex items-start gap-2 rounded-lg border border-accent-border bg-accent-soft px-3 py-2 text-[11px] text-accent-ink">
                 <FlaskConical className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
@@ -1013,7 +1013,7 @@ export function ConsolidationWorkbench() {
           )}
 
           {/* Tham số thuật toán & nút chạy */}
-          <section className="space-y-3 rounded-lg border border-border bg-card p-3.5">
+          <section className="space-y-3 rounded-xl border border-border bg-card p-3.5">
             <h2 className="font-heading text-sm font-semibold text-heading">
               Ràng buộc &amp; tham số gom chuyến 2T
             </h2>
@@ -1144,7 +1144,7 @@ export function ConsolidationWorkbench() {
               </div>
 
               {/* KPI Strip */}
-              <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border-subtle">
+              <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border-subtle">
                 <div className="bg-card p-3">
                   <p className="text-[11px] font-medium text-muted-foreground">
                     Chuyến xe 2T

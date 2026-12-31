@@ -24,7 +24,7 @@ function passwordStrength(value: string): {
   barClass: string;
   widthClass: string;
 } {
-  if (!value) return { label: "", barClass: "bg-[#d5d7c7]", widthClass: "w-0" };
+  if (!value) return { label: "", barClass: "bg-[#dbe6df]", widthClass: "w-0" };
   let score = 0;
   if (value.length >= 8) score += 1;
   if (value.length >= 12) score += 1;
@@ -43,11 +43,11 @@ function passwordStrength(value: string): {
   if (score === 3) {
     return {
       label: "Khá mạnh",
-      barClass: "bg-[#4f7748]",
+      barClass: "bg-[#2c6e58]",
       widthClass: "w-3/4",
     };
   }
-  return { label: "Mạnh", barClass: "bg-[#1f3326]", widthClass: "w-full" };
+  return { label: "Mạnh", barClass: "bg-[#144535]", widthClass: "w-full" };
 }
 
 export function RegisterForm() {
@@ -102,17 +102,17 @@ function RoleForm({ initialRole }: { initialRole: RegisterRole }) {
         <h1 className="auth-heading text-[2rem] leading-[1.15] sm:text-[2.25rem]">
           Tạo tài khoản
         </h1>
-        <p className="mt-2 text-[15px] leading-relaxed text-[#4e5b4e]">
+        <p className="mt-2 text-[15px] leading-relaxed text-[#52665d]">
           Hoàn tất thông tin cơ bản để mở hồ sơ vựa hoặc nhà máy ở bước sau.
         </p>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         <fieldset>
-          <legend className="mb-1.5 block text-[13.5px] font-medium text-[#2c3a2f]">
+          <legend className="mb-1.5 block text-[13.5px] font-medium text-[#253830]">
             Vai trò tài khoản
           </legend>
-          <div className="grid grid-cols-2 rounded-full border border-[#d5d7c7] bg-[#ebe8dc] p-1">
+          <div className="grid grid-cols-2 rounded-lg border border-[#dbe6df] bg-[#e6eee9] p-1">
             {roles.map(({ value, label }) => (
               <label key={value} className="cursor-pointer">
                 <input
@@ -121,13 +121,13 @@ function RoleForm({ initialRole }: { initialRole: RegisterRole }) {
                   {...register("role")}
                   className="peer sr-only"
                 />
-                <span className="flex h-10 items-center justify-center rounded-full px-3 text-[14px] font-medium text-[#4e5b4e] transition-[background-color,color,box-shadow] duration-150 hover:text-[#1d2a20] peer-checked:bg-[#fffdf9] peer-checked:font-semibold peer-checked:text-[#1d2a20] peer-checked:shadow-[0_1px_3px_rgba(29,42,32,0.12)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#1f3326]">
+                <span className="flex h-10 items-center justify-center rounded-md px-3 text-[14px] font-medium text-[#52665d] transition-[background-color,color,box-shadow] duration-150 hover:text-[#10211a] peer-checked:bg-[#ffffff] peer-checked:font-semibold peer-checked:text-[#10211a] peer-checked:shadow-[0_1px_3px_rgba(29,42,32,0.12)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#144535]">
                   {label}
                 </span>
               </label>
             ))}
           </div>
-          <p className="mt-2 text-[13px] leading-snug text-[#5d695c]">
+          <p className="mt-2 text-[13px] leading-snug text-[#52665d]">
             {isFactoryBuyer
               ? "Theo dõi lô xoài sẵn có và giữ chỗ khối lượng cho xưởng."
               : "Khai báo lô xoài và quản lý điểm gom của vựa hoặc HTX."}
@@ -137,7 +137,7 @@ function RoleForm({ initialRole }: { initialRole: RegisterRole }) {
         <div className="space-y-1.5">
           <label
             htmlFor="reg-name"
-            className="block text-[13.5px] font-medium text-[#2c3a2f]"
+            className="block text-[13.5px] font-medium text-[#253830]"
           >
             {isFactoryBuyer
               ? "Họ tên người phụ trách thu mua"
@@ -171,10 +171,10 @@ function RoleForm({ initialRole }: { initialRole: RegisterRole }) {
         <div className="space-y-1.5">
           <label
             htmlFor="reg-phone"
-            className="block text-[13.5px] font-medium text-[#2c3a2f]"
+            className="block text-[13.5px] font-medium text-[#253830]"
           >
             Số điện thoại liên hệ{" "}
-            <span className="font-normal text-[#5d695c]">(tùy chọn)</span>
+            <span className="font-normal text-[#52665d]">(tùy chọn)</span>
           </label>
           <input
             id="reg-phone"
@@ -202,7 +202,7 @@ function RoleForm({ initialRole }: { initialRole: RegisterRole }) {
         <div className="space-y-1.5">
           <label
             htmlFor="reg-email"
-            className="block text-[13.5px] font-medium text-[#2c3a2f]"
+            className="block text-[13.5px] font-medium text-[#253830]"
           >
             Email đăng nhập
           </label>
@@ -235,7 +235,7 @@ function RoleForm({ initialRole }: { initialRole: RegisterRole }) {
         <div className="space-y-1.5">
           <label
             htmlFor="reg-password"
-            className="block text-[13.5px] font-medium text-[#2c3a2f]"
+            className="block text-[13.5px] font-medium text-[#253830]"
           >
             Mật khẩu (tối thiểu 8 ký tự)
           </label>
@@ -259,7 +259,7 @@ function RoleForm({ initialRole }: { initialRole: RegisterRole }) {
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
               aria-pressed={showPassword}
-              className="absolute top-1/2 right-1.5 flex size-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#4e5b4e] transition-colors hover:bg-[#efede3] hover:text-[#1d2a20]"
+              className="absolute top-1/2 right-1.5 flex size-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#52665d] transition-colors hover:bg-[#e6eee9] hover:text-[#10211a]"
             >
               {showPassword ? (
                 <EyeOff className="size-4" aria-hidden="true" />
@@ -270,12 +270,12 @@ function RoleForm({ initialRole }: { initialRole: RegisterRole }) {
           </div>
           {watchedPassword ? (
             <div className="flex items-center gap-2 pt-0.5">
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#e3e0d3]">
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#e6eee9]">
                 <div
                   className={`h-full transition-all duration-200 ${strength.barClass} ${strength.widthClass}`}
                 />
               </div>
-              <span className="text-xs font-medium text-[#4e5b4e]">
+              <span className="text-xs font-medium text-[#52665d]">
                 {strength.label}
               </span>
             </div>
@@ -294,7 +294,7 @@ function RoleForm({ initialRole }: { initialRole: RegisterRole }) {
         <button
           type="submit"
           disabled={registerMutation.isPending}
-          className="mt-1 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#1f3326] px-6 text-[15px] font-semibold text-[#fffdf8] transition-[background-color,transform] duration-150 hover:bg-[#15241b] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
+          className="mt-1 inline-flex h-12 w-full items-center justify-center gap-2 rounded-md bg-[#144535] px-6 text-[15px] font-semibold text-[#ffffff] transition-[background-color,transform] duration-150 hover:bg-[#0f3629] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
         >
           {registerMutation.isPending ? (
             <>
@@ -307,12 +307,12 @@ function RoleForm({ initialRole }: { initialRole: RegisterRole }) {
         </button>
       </form>
 
-      <div className="border-t border-[#d5d7c7] pt-5">
-        <p className="text-center text-[14.5px] text-[#4e5b4e]">
+      <div className="border-t border-[#dbe6df] pt-5">
+        <p className="text-center text-[14.5px] text-[#52665d]">
           Đã có tài khoản?{" "}
           <Link
             href="/login"
-            className="font-semibold text-[#1d2a20] underline decoration-[#b78228] decoration-[1.5px] underline-offset-4 transition-colors hover:text-[#121f17] hover:decoration-[#1d2a20]"
+            className="font-semibold text-[#10211a] underline decoration-[#2c6e58] decoration-[1.5px] underline-offset-4 transition-colors hover:text-[#10211a] hover:decoration-[#10211a]"
           >
             Đăng nhập
           </Link>

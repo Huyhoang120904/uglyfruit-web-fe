@@ -19,7 +19,6 @@ export function MangoStory() {
             />
           </figure>
           <div className="cost-content">
-            <p className="eyebrow">Cách chia tiền xe</p>
             <h2><span className="type-mask"><span>Mỗi vựa trả</span></span> <span className="type-mask"><span><em>bao nhiêu?</em></span></span></h2>
             <dl>
               <dt>Tiền xe của từng vựa</dt>
@@ -41,7 +40,6 @@ export function JoinNetwork() {
     <section id="tham-gia" className="join-network">
       <div className="freight-wrap join-layout">
         <div>
-          <p className="eyebrow">Tạo tài khoản</p>
           <h2><span className="type-mask"><span>Bạn gửi xoài</span></span> <span className="type-mask"><span><em>hay nhận xoài?</em></span></span></h2>
         </div>
         <figure className="cutout-art join-photo">

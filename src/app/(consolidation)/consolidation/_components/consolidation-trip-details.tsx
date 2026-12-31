@@ -76,7 +76,7 @@ export function ConsolidationTripDetails({
   const driftVnd = allocatedSum - Math.round(trip.total_trip_cost_vnd);
 
   return (
-    <div className="space-y-3 rounded-lg border border-border bg-card p-3.5">
+    <div className="space-y-3 rounded-xl border border-border bg-card p-3.5">
       {/* Header chuyến đang chọn */}
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border-subtle pb-3">
         <div className="min-w-0">

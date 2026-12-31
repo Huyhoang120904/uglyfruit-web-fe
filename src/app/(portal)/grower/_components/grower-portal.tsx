@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
-  AlertTriangle,
   ArrowRight,
   Building2,
+  MapPin,
   Search,
+  ShieldCheck,
   Truck,
   X,
 } from "lucide-react";
@@ -23,7 +24,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { LotStatusBadge } from "@/components/status-badges";
+import { EmptyState } from "@/components/empty-state";
+import { InlineAlert } from "@/components/inline-alert";
+import { KpiStrip } from "@/components/kpi-strip";
+import { LotStatusBadge, StatusDot } from "@/components/status-badges";
 import { cn } from "@/lib/utils";
 import { formatDateVi, formatKg } from "@/lib/format";
 import { canRoleCreateLot } from "@/lib/roles";
@@ -44,51 +48,68 @@ export function GrowerPortal() {
   const { data: user } = useCurrentUser();
   const onboardingQuery = useOnboardingStatus();
   const lotsQuery = useGrowerLots(search);
+  const allLotsQuery = useGrowerLots("");
 
   const items = useMemo(
     () => lotsQuery.data?.items ?? [],
     [lotsQuery.data?.items],
   );
+  const allItems = useMemo(
+    () => allLotsQuery.data?.items ?? items,
+    [allLotsQuery.data?.items, items],
+  );
 
   const stats = useMemo(() => {
-    const totalDeclaredKg = items.reduce(
+    const totalDeclaredKg = allItems.reduce(
       (sum, lot) => sum + lot.declared_weight_kg,
       0,
     );
-    const totalAvailableKg = items.reduce(
+    const totalAvailableKg = allItems.reduce(
       (sum, lot) => sum + lot.available_weight_kg,
       0,
     );
     const reservedKg = Math.max(0, totalDeclaredKg - totalAvailableKg);
-    const totalCrates = items.reduce((sum, lot) => sum + lot.crates_total, 0);
+    const totalCrates = allItems.reduce((sum, lot) => sum + lot.crates_total, 0);
     const reservedPct =
       totalDeclaredKg > 0
         ? Math.min(100, Math.round((reservedKg / totalDeclaredKg) * 100))
         : 0;
-    const awaitingCount = items.filter(
+    const keoCount = allItems.filter((lot) => lot.cultivar === "xoai_keo").length;
+    const daiLoanCount = allItems.filter(
+      (lot) => lot.cultivar === "xoai_dai_loan",
+    ).length;
+    const draftOrSyncingCount = allItems.filter(
+      (lot) => lot.status === "draft" || lot.status === "syncing",
+    ).length;
+    const awaitingCount = allItems.filter(
       (lot) =>
         lot.status === "draft" ||
         lot.status === "syncing" ||
         lot.status === "awaiting_qa",
     ).length;
-    const gradedCount = items.filter((lot) => lot.status === "graded").length;
-    const allocatedCount = items.filter(
+    const gradedCount = allItems.filter((lot) => lot.status === "graded").length;
+    const allocatedCount = allItems.filter(
       (lot) =>
         lot.status === "partially_allocated" ||
         lot.status === "fully_allocated",
     ).length;
+    const closedCount = allItems.filter((lot) => lot.status === "closed").length;
     return {
-      totalLots: items.length,
+      totalLots: allItems.length,
       totalDeclaredKg,
       totalAvailableKg,
       reservedKg,
       totalCrates,
       reservedPct,
+      keoCount,
+      daiLoanCount,
+      draftOrSyncingCount,
       awaitingCount,
       gradedCount,
       allocatedCount,
+      closedCount,
     };
-  }, [items]);
+  }, [allItems]);
 
   const selectedLot = useMemo(
     () => items.find((lot) => lot.id === selectedLotId) ?? null,
@@ -129,16 +150,9 @@ export function GrowerPortal() {
               aria-hidden="true"
             />
             <span className="font-semibold text-heading">{org.name}</span>
-            <span
-              className={cn(
-                "rounded-full border px-2 py-0.5 text-[11px] font-medium",
-                org.is_verified
-                  ? "border-status-ok-border bg-status-ok-bg text-status-ok"
-                  : "border-status-warn-border bg-status-warn-bg text-status-warn",
-              )}
-            >
+            <StatusDot tone={org.is_verified ? "ok" : "warn"}>
               {org.is_verified ? "Đã xác minh" : "Chờ xác minh"}
-            </span>
+            </StatusDot>
             <span className="text-[11.5px] text-muted-foreground">
               {cp ? `${cp.commune}, ${cp.province}` : org.province}
             </span>
@@ -158,58 +172,49 @@ export function GrowerPortal() {
 
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-4">
-          <dl
-            aria-label="Chỉ số cổng HTX"
-            className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border-subtle sm:grid-cols-4"
-          >
-            <div className="bg-card px-4 py-3">
-              <dt className="text-[11.5px] font-medium text-muted-foreground">
-                Tổng số lô đã tạo
-              </dt>
-              <dd className="mt-1 font-heading text-[19px] font-semibold leading-tight tracking-[-0.015em] text-heading tabular-nums">
-                {stats.totalLots} lô
-              </dd>
-              <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
-                {stats.totalCrates} sọt nhựa
-              </p>
-            </div>
-
-            <div className="bg-card px-4 py-3">
-              <dt className="text-[11.5px] font-medium text-muted-foreground">
-                Khối lượng khai báo
-              </dt>
-              <dd className="mt-1 font-heading text-[19px] font-semibold leading-tight tracking-[-0.015em] text-heading tabular-nums">
-                {formatKg(stats.totalDeclaredKg)}
-              </dd>
-            </div>
-
-            <div className="bg-card px-4 py-3">
-              <dt className="text-[11.5px] font-medium text-muted-foreground">
-                Còn khả dụng
-              </dt>
-              <dd className="mt-1 font-heading text-[19px] font-semibold leading-tight tracking-[-0.015em] text-status-ok tabular-nums">
-                {formatKg(stats.totalAvailableKg)}
-              </dd>
-            </div>
-
-            <div className="bg-card px-4 py-3">
-              <dt className="text-[11.5px] font-medium text-muted-foreground">
-                Đã được giữ chỗ
-              </dt>
-              <dd className="mt-1 font-heading text-[19px] font-semibold leading-tight tracking-[-0.015em] text-heading tabular-nums">
-                {formatKg(stats.reservedKg)}
-              </dd>
-            </div>
-          </dl>
+          <KpiStrip
+            label="Chỉ số cổng HTX"
+            items={[
+              {
+                label: "Tổng số lô đã tạo",
+                value: `${stats.totalLots} lô`,
+                hint: `${stats.totalCrates} sọt nhựa`,
+              },
+              {
+                label: "Khối lượng khai báo",
+                value: formatKg(stats.totalDeclaredKg),
+                hint:
+                  stats.totalLots > 0
+                    ? `${stats.keoCount} Keo · ${stats.daiLoanCount} Đài Loan`
+                    : "Chưa có lô khai báo",
+              },
+              {
+                label: "Còn khả dụng",
+                value: formatKg(stats.totalAvailableKg),
+                hint: "Sẵn sàng chào nhà máy",
+                tone: "ok",
+              },
+              {
+                label: "Đã được giữ chỗ",
+                value: formatKg(stats.reservedKg),
+                hint: `${stats.reservedPct}% tổng sản lượng`,
+              },
+            ]}
+          />
 
           <section
             aria-label="Danh sách lô nhà vườn"
-            className="overflow-hidden rounded-lg border border-border bg-card"
+            className="overflow-hidden rounded-xl border border-border bg-card"
           >
             <div className="flex flex-col gap-2.5 border-b border-border-subtle px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
-              <h2 className="font-heading text-sm font-semibold text-heading">
-                Nhật ký lô hàng của HTX
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 className="font-heading text-sm font-semibold text-heading">
+                  Nhật ký lô hàng của HTX
+                </h2>
+                <span className="inline-flex items-center rounded bg-surface-subtle px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
+                  {items.length} lô
+                </span>
+              </div>
               <div className="w-full sm:w-60">
                 <Label htmlFor="grower-search" className="sr-only">
                   Tìm mã lô hoặc tên điểm gom
@@ -225,7 +230,7 @@ export function GrowerPortal() {
                     placeholder="Tìm mã lô, điểm gom…"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="h-8 rounded-md bg-background/60 pl-8 text-[13px]"
+                    className="pl-8 text-[13px]"
                   />
                 </div>
               </div>
@@ -237,26 +242,36 @@ export function GrowerPortal() {
                 <Skeleton className="h-10 w-full" />
               </div>
             ) : lotsQuery.isError ? (
-              <div
-                role="alert"
-                className="flex items-center gap-2 p-5 text-[13px] font-medium text-status-err"
+              <InlineAlert
+                tone="err"
+                title="Không thể tải danh sách lô"
+                className="m-4"
               >
-                <AlertTriangle className="size-4" aria-hidden="true" />
-                <span>
-                  Không thể tải danh sách lô:{" "}
-                  {lotsQuery.error instanceof Error
-                    ? lotsQuery.error.message
-                    : ""}
-                </span>
-              </div>
+                {lotsQuery.error instanceof Error
+                  ? lotsQuery.error.message
+                  : null}
+              </InlineAlert>
             ) : items.length === 0 ? (
-              <div className="p-8 text-center text-[13px] text-muted-foreground">
-                HTX chưa có lô xoài nào. Bấm{" "}
-                <strong className="font-semibold text-heading">
-                  Khai báo lô mới
-                </strong>{" "}
-                để tạo lô đầu tiên.
-              </div>
+              search.trim() ? (
+                <EmptyState
+                  title="Không tìm thấy lô nào"
+                  action={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setSearch("")}
+                    >
+                      Xoá tìm kiếm
+                    </Button>
+                  }
+                >
+                  Thử mã lô hoặc tên điểm gom khác.
+                </EmptyState>
+              ) : (
+                <EmptyState title="HTX chưa có lô xoài nào">
+                  Bấm “Khai báo lô mới” để tạo lô đầu tiên.
+                </EmptyState>
+              )
             ) : (
               <div
                 tabIndex={0}
@@ -345,7 +360,14 @@ export function GrowerPortal() {
                             {lot.crates_total} sọt
                           </TableCell>
                           <TableCell className="px-3.5 py-2.5 text-right text-[13px] tabular-nums">
-                            <span className="font-semibold text-status-ok">
+                            <span
+                              className={cn(
+                                "font-semibold",
+                                lot.available_weight_kg > 0
+                                  ? "text-status-ok"
+                                  : "text-muted-foreground",
+                              )}
+                            >
                               {formatKg(lot.available_weight_kg)}
                             </span>
                             <span className="block text-[11.5px] text-muted-foreground">
@@ -360,9 +382,44 @@ export function GrowerPortal() {
                     })}
                   </TableBody>
                 </Table>
+                <div className="flex flex-col gap-1 border-t border-border-subtle bg-surface-subtle/40 px-4 py-2 text-[11.5px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+                  <span className="tabular-nums">
+                    {search.trim()
+                      ? `Hiển thị ${items.length} / ${allItems.length} lô hàng của HTX`
+                      : `Hiển thị ${items.length} lô hàng của HTX`}
+                  </span>
+                  <span className="font-medium text-heading/80">
+                    Bấm vào dòng để xem chi tiết phiếu kiểm định →
+                  </span>
+                </div>
               </div>
             )}
           </section>
+
+          <div className="flex flex-col gap-1.5 rounded-xl border border-status-ok-border bg-status-ok-bg px-4 py-2.5 text-xs text-foreground sm:flex-row sm:items-center sm:justify-between">
+            <p className="flex items-center gap-2">
+              <ShieldCheck
+                className="size-3.5 shrink-0 text-status-ok"
+                aria-hidden="true"
+              />
+              <span>
+                Mọi lô khai báo đều được gắn khóa chống tạo trùng lặp{" "}
+                <code className="rounded border border-border-subtle bg-card px-1 py-0.5 font-mono text-[10.5px] text-heading">
+                  draft_id
+                </code>{" "}
+                (UUID) và mã{" "}
+                <code className="rounded border border-border-subtle bg-card px-1 py-0.5 font-mono text-[10.5px] text-heading">
+                  QR ULID
+                </code>{" "}
+                công khai.
+              </span>
+            </p>
+            {stats.draftOrSyncingCount > 0 ? (
+              <span className="shrink-0 font-semibold text-heading tabular-nums">
+                {stats.draftOrSyncingCount} lô nháp / chờ đồng bộ
+              </span>
+            ) : null}
+          </div>
         </div>
 
         <aside
@@ -372,7 +429,7 @@ export function GrowerPortal() {
           className="hidden xl:block xl:sticky xl:top-16"
         >
           {selectedLotId ? (
-            <div className="space-y-3 rounded-lg border border-border bg-card p-4">
+            <div className="space-y-3 rounded-xl border border-border bg-card p-4">
               <div className="flex items-start justify-between gap-2 border-b border-border-subtle pb-2.5">
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -405,7 +462,7 @@ export function GrowerPortal() {
               <GrowerLotDetailContent lotId={selectedLotId} />
             </div>
           ) : (
-            <div className="space-y-3 rounded-lg border border-border bg-card p-4">
+            <div className="space-y-3 rounded-xl border border-border bg-card p-4">
               <h2 className="font-heading text-[13px] font-semibold text-heading">
                 Tình trạng nguồn cung của HTX
               </h2>
@@ -431,33 +488,132 @@ export function GrowerPortal() {
                 </p>
               </div>
 
-              <dl className="space-y-1.5 border-t border-border-subtle pt-3 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <dt className="text-muted-foreground">Chờ kiểm định</dt>
-                  <dd className="font-semibold text-status-warn tabular-nums">
-                    {stats.awaitingCount} lô
-                  </dd>
+              <div className="space-y-2 border-t border-border-subtle pt-3">
+                <div className="flex items-baseline justify-between text-xs">
+                  <span className="font-medium text-heading">
+                    Phân bổ theo trạng thái
+                  </span>
+                  <span className="text-[11px] text-muted-foreground tabular-nums">
+                    {stats.totalLots} lô
+                  </span>
                 </div>
-                <div className="flex items-center justify-between gap-2">
-                  <dt className="text-muted-foreground">Đã phân loại</dt>
-                  <dd className="font-semibold text-status-ok tabular-nums">
-                    {stats.gradedCount} lô
-                  </dd>
+                <div
+                  role="img"
+                  aria-label={`Chờ kiểm định ${stats.awaitingCount} lô, đã phân loại ${stats.gradedCount} lô, đang hoặc đã phân bổ ${stats.allocatedCount} lô, đã đóng ${stats.closedCount} lô`}
+                  className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-surface-subtle"
+                >
+                  {stats.totalLots > 0 ? (
+                    <>
+                      {stats.awaitingCount > 0 ? (
+                        <div
+                          className="h-full bg-status-warn transition-all"
+                          style={{
+                            width: `${(stats.awaitingCount / stats.totalLots) * 100}%`,
+                          }}
+                          title={`Chờ kiểm định: ${stats.awaitingCount} lô`}
+                        />
+                      ) : null}
+                      {stats.gradedCount > 0 ? (
+                        <div
+                          className="h-full bg-status-ok transition-all"
+                          style={{
+                            width: `${(stats.gradedCount / stats.totalLots) * 100}%`,
+                          }}
+                          title={`Đã phân loại: ${stats.gradedCount} lô`}
+                        />
+                      ) : null}
+                      {stats.allocatedCount > 0 ? (
+                        <div
+                          className="h-full bg-status-info transition-all"
+                          style={{
+                            width: `${(stats.allocatedCount / stats.totalLots) * 100}%`,
+                          }}
+                          title={`Đang / Đã phân bổ: ${stats.allocatedCount} lô`}
+                        />
+                      ) : null}
+                      {stats.closedCount > 0 ? (
+                        <div
+                          className="h-full bg-muted-foreground/45 transition-all"
+                          style={{
+                            width: `${(stats.closedCount / stats.totalLots) * 100}%`,
+                          }}
+                          title={`Đã đóng lô: ${stats.closedCount} lô`}
+                        />
+                      ) : null}
+                    </>
+                  ) : null}
                 </div>
-                <div className="flex items-center justify-between gap-2">
-                  <dt className="text-muted-foreground">Đang / Đã phân bổ</dt>
-                  <dd className="font-semibold text-heading tabular-nums">
-                    {stats.allocatedCount} lô
-                  </dd>
-                </div>
-              </dl>
+                <dl className="space-y-1.5 pt-1 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="flex items-center gap-1.5 text-muted-foreground">
+                      <span
+                        className="size-2 shrink-0 rounded-full bg-status-warn"
+                        aria-hidden="true"
+                      />
+                      <span>Chờ kiểm định</span>
+                    </dt>
+                    <dd className="font-semibold text-status-warn tabular-nums">
+                      {stats.awaitingCount} lô
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="flex items-center gap-1.5 text-muted-foreground">
+                      <span
+                        className="size-2 shrink-0 rounded-full bg-status-ok"
+                        aria-hidden="true"
+                      />
+                      <span>Đã phân loại</span>
+                    </dt>
+                    <dd className="font-semibold text-status-ok tabular-nums">
+                      {stats.gradedCount} lô
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="flex items-center gap-1.5 text-muted-foreground">
+                      <span
+                        className="size-2 shrink-0 rounded-full bg-status-info"
+                        aria-hidden="true"
+                      />
+                      <span>Đang / Đã phân bổ</span>
+                    </dt>
+                    <dd className="font-semibold text-status-info tabular-nums">
+                      {stats.allocatedCount} lô
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="flex items-center gap-1.5 text-muted-foreground">
+                      <span
+                        className="size-2 shrink-0 rounded-full bg-muted-foreground/45"
+                        aria-hidden="true"
+                      />
+                      <span>Đã đóng lô</span>
+                    </dt>
+                    <dd className="font-semibold text-muted-foreground tabular-nums">
+                      {stats.closedCount} lô
+                    </dd>
+                  </div>
+                </dl>
+              </div>
 
               {cp ? (
-                <div className="space-y-1 border-t border-border-subtle pt-3 text-xs">
-                  <p className="font-medium text-heading">{cp.name}</p>
-                  <p className="flex items-center gap-1.5 text-muted-foreground">
+                <div className="space-y-1.5 rounded-md bg-surface-subtle p-3 text-xs">
+                  <p className="font-semibold text-heading">{cp.name}</p>
+                  <p
+                    className={cn(
+                      "flex items-center gap-1.5",
+                      cp.truck_2t_accessible === true
+                        ? "text-status-ok"
+                        : "text-status-warn",
+                    )}
+                  >
                     <Truck className="size-3.5 shrink-0" aria-hidden="true" />
                     <span>{accessLabel}</span>
+                  </p>
+                  <p className="flex items-center gap-1.5 text-muted-foreground">
+                    <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      {cp.commune}, {cp.province}
+                    </span>
                   </p>
                   <Link
                     href="/organization"
