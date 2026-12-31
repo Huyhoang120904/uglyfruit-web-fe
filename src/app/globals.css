@@ -2,6 +2,9 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* App chỉ có giao diện sáng: `dark:` chỉ chạy khi có class .dark, không theo hệ điều hành. */
+@custom-variant dark (&:is(.dark *));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -66,7 +69,7 @@
   --radius-sm: 0.25rem;
   --radius-md: 0.375rem;
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.25);
+  --radius-xl: 0.75rem;
   --radius-2xl: calc(var(--radius) * 1.5);
   --radius-3xl: calc(var(--radius) * 2);
   --radius-4xl: calc(var(--radius) * 2.5);
@@ -74,73 +77,73 @@
 
 :root {
   color-scheme: light;
-  /* UglyFruit Supply — Warm Orchard Operational Theme */
-  --bg-canvas: #f7f5ec;
-  --bg-surface: #fffdf9;
-  --bg-surface-subtle: #f1eee3;
-  --ink-heading: #1d2a20;
-  --accent-primary-hover: #15241b;
-  --accent-soft: #eef1e5;
-  --accent-border: #c8d1bc;
-  --accent-ink: #1f3326;
-  --border-subtle: #e6e4d8;
-  --row-urgent-bg: #fcf4df;
+  /* UglyFruit Supply — Carbon & Emerald Operational Theme */
+  --bg-canvas: #fafafa;
+  --bg-surface: #ffffff;
+  --bg-surface-subtle: #f4f4f5;
+  --ink-heading: #09090b;
+  --accent-primary-hover: #18181b;
+  --accent-soft: #f0fdf4;
+  --accent-border: #a7f3d0;
+  --accent-ink: #047857;
+  --border-subtle: #e4e4e7;
+  --row-urgent-bg: #fefce8;
 
   --background: var(--bg-canvas);
-  --foreground: #222e23;
+  --foreground: #18181b;
   --card: var(--bg-surface);
-  --card-foreground: #222e23;
-  --popover: #fffdf9;
-  --popover-foreground: #222e23;
-  --primary: #1f3326;
-  --primary-foreground: #fffdf8;
-  --secondary: #ece9dc;
-  --secondary-foreground: #1d2a20;
-  --muted: #f1eee3;
-  --muted-foreground: #505e50;
-  --accent: #eaeede;
-  --accent-foreground: #1f3326;
-  --destructive: #991f17;
-  --destructive-foreground: #fffdf9;
-  --border: #d5d7c7;
-  --input: #c4c7b5;
-  --ring: #1f3326;
+  --card-foreground: #18181b;
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
+  --primary: #09090b;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #09090b;
+  --muted: #f4f4f5;
+  --muted-foreground: #52525b;
+  --accent: #ecfdf5;
+  --accent-foreground: #047857;
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --border: #d4d4d8;
+  --input: #d4d4d8;
+  --ring: #059669;
 
-  /* Deep orchard navigation rail */
-  --sidebar: #19261e;
-  --sidebar-card: #223328;
-  --sidebar-foreground: #e6eadc;
-  --sidebar-muted: #b7c4b3;
-  --sidebar-primary: #2d4636;
-  --sidebar-primary-foreground: #fffdf8;
-  --sidebar-accent: #273c2f;
-  --sidebar-accent-foreground: #fffdf8;
-  --sidebar-border: #2c3e32;
-  --sidebar-ring: #f2bf56;
+  /* Carbon Obsidian navigation rail with Emerald active signal */
+  --sidebar: #09090b;
+  --sidebar-card: #18181b;
+  --sidebar-foreground: #f4f4f5;
+  --sidebar-muted: #a1a1aa;
+  --sidebar-primary: #18181b;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #27272a;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #27272a;
+  --sidebar-ring: #10b981;
 
-  /* Semantic earthy status tokens (AA >= 4.5:1 text contrast on paired backgrounds) */
-  --status-ok: #1b5e36;
-  --status-ok-bg: #e7f3ea;
-  --status-ok-border: #b7d7c0;
-  --status-warn: #85520c;
-  --status-warn-bg: #fbf2db;
-  --status-warn-border: #e5c989;
-  --status-err: #991f17;
-  --status-err-bar: #b92b21;
-  --status-err-bg: #fdf0ed;
-  --status-err-border: #e5b8ad;
-  --status-info: #224c48;
-  --status-info-bg: #e8f1ef;
-  --status-info-border: #b7d1cc;
+  /* Semantic status tokens (WCAG AA >= 4.5:1 text contrast on paired backgrounds) */
+  --status-ok: #047857;
+  --status-ok-bg: #ecfdf5;
+  --status-ok-border: #a7f3d0;
+  --status-warn: #b45309;
+  --status-warn-bg: #fffbeb;
+  --status-warn-border: #fde68a;
+  --status-err: #b91c1c;
+  --status-err-bar: #dc2626;
+  --status-err-bg: #fef2f2;
+  --status-err-border: #fecaca;
+  --status-info: #1d4ed8;
+  --status-info-bg: #eff6ff;
+  --status-info-border: #bfdbfe;
 
-  --chart-1: #1f3326;
-  --chart-2: #b78228;
-  --chart-3: #2d6a46;
-  --chart-4: #224c48;
-  --chart-5: #991f17;
+  --chart-1: #09090b;
+  --chart-2: #d97706;
+  --chart-3: #059669;
+  --chart-4: #0f766e;
+  --chart-5: #dc2626;
   --radius: 0.5rem;
-  --scrollbar-thumb: #6d7866;
-  --scrollbar-track: #ebe8dc;
+  --scrollbar-thumb: #a1a1aa;
+  --scrollbar-track: #f4f4f5;
 }
 
 @layer base {
@@ -161,8 +164,8 @@
   }
 
   ::selection {
-    background-color: #f2bf5666;
-    color: #1d2a20;
+    background-color: #a7f3d099;
+    color: #09090b;
   }
 
   h1,
@@ -248,8 +251,5 @@
 @media (forced-colors: active) {
   :focus-visible {
     outline: 2px solid Highlight;
-  }
-  .status-pill {
-    border: 1px solid CanvasText;
   }
 }

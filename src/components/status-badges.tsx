@@ -1,21 +1,4 @@
-"use client";
-
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
-  Cpu,
-  FilePenLine,
-  Gauge,
-  History,
-  Lock,
-  RefreshCw,
-  ShieldCheck,
-  Truck,
-  UserCheck,
-  XCircle,
-} from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Cpu, Gauge, UserCheck } from "lucide-react";
 import {
   GRADING_CARD_STATUS_LABELS,
   LOT_STATUS_LABELS,
@@ -28,38 +11,57 @@ import {
 } from "@/lib/lot-contract";
 import { cn } from "@/lib/utils";
 
-const LOT_STATUS_STYLE: Record<
-  LotStatus,
-  { className: string; Icon: typeof Clock }
-> = {
-  draft: {
-    className: "border-border bg-surface-subtle text-foreground",
-    Icon: FilePenLine,
-  },
-  syncing: {
-    className: "border-status-info-border bg-status-info-bg text-status-info",
-    Icon: RefreshCw,
-  },
-  awaiting_qa: {
-    className: "border-status-warn-border bg-status-warn-bg text-status-warn",
-    Icon: Clock,
-  },
-  graded: {
-    className: "border-status-ok-border bg-status-ok-bg text-status-ok",
-    Icon: ShieldCheck,
-  },
-  partially_allocated: {
-    className: "border-status-info-border bg-status-info-bg text-status-info",
-    Icon: Truck,
-  },
-  fully_allocated: {
-    className: "border-status-ok-border bg-status-ok-bg text-status-ok",
-    Icon: CheckCircle2,
-  },
-  closed: {
-    className: "border-border bg-secondary text-muted-foreground",
-    Icon: Lock,
-  },
+type DotTone = "ok" | "warn" | "err" | "info" | "neutral";
+
+const DOT_TONES: Record<DotTone, { text: string; dot: string }> = {
+  ok: { text: "text-status-ok", dot: "bg-status-ok" },
+  warn: { text: "text-status-warn", dot: "bg-status-warn" },
+  err: { text: "text-status-err", dot: "bg-status-err-bar" },
+  info: { text: "text-status-info", dot: "bg-status-info" },
+  neutral: { text: "text-muted-foreground", dot: "bg-muted-foreground/60" },
+};
+
+/** Trạng thái = chấm 6px + chữ, không viền, không pill (Component Kit v2). */
+export function StatusDot({
+  tone,
+  children,
+  pulse = false,
+  className,
+}: {
+  tone: DotTone;
+  children: React.ReactNode;
+  pulse?: boolean;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium",
+        DOT_TONES[tone].text,
+        className,
+      )}
+    >
+      <span
+        className={cn(
+          "size-1.5 shrink-0 rounded-full",
+          DOT_TONES[tone].dot,
+          pulse && "animate-pulse",
+        )}
+        aria-hidden="true"
+      />
+      {children}
+    </span>
+  );
+}
+
+const LOT_STATUS_TONE: Record<LotStatus, DotTone> = {
+  draft: "neutral",
+  syncing: "info",
+  awaiting_qa: "warn",
+  graded: "ok",
+  partially_allocated: "info",
+  fully_allocated: "ok",
+  closed: "neutral",
 };
 
 export function LotStatusBadge({
@@ -69,41 +71,21 @@ export function LotStatusBadge({
   status: LotStatus;
   className?: string;
 }) {
-  const { className: tone, Icon } = LOT_STATUS_STYLE[status];
   return (
-    <Badge
-      variant="outline"
-      className={cn(
-        "status-pill inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium",
-        tone,
-        className,
-      )}
+    <StatusDot
+      tone={LOT_STATUS_TONE[status]}
+      pulse={status === "syncing"}
+      className={className}
     >
-      <Icon
-        className={cn("size-3 shrink-0", status === "syncing" && "animate-spin")}
-        aria-hidden="true"
-      />
-      <span>{LOT_STATUS_LABELS[status]}</span>
-    </Badge>
+      {LOT_STATUS_LABELS[status]}
+    </StatusDot>
   );
 }
 
-const CARD_STATUS_STYLE: Record<
-  GradingCardStatus,
-  { className: string; Icon: typeof Clock }
-> = {
-  draft: {
-    className: "border-status-warn-border bg-status-warn-bg text-status-warn",
-    Icon: FilePenLine,
-  },
-  signed: {
-    className: "border-status-ok-border bg-status-ok-bg text-status-ok",
-    Icon: ShieldCheck,
-  },
-  superseded: {
-    className: "border-border bg-muted text-muted-foreground line-through",
-    Icon: History,
-  },
+const CARD_STATUS_TONE: Record<GradingCardStatus, DotTone> = {
+  draft: "warn",
+  signed: "ok",
+  superseded: "neutral",
 };
 
 export function GradingCardStatusBadge({
@@ -113,40 +95,21 @@ export function GradingCardStatusBadge({
   status: GradingCardStatus;
   revision?: number;
 }) {
-  const { className: tone, Icon } = CARD_STATUS_STYLE[status];
   return (
-    <Badge
-      variant="outline"
-      className={cn(
-        "status-pill inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium",
-        tone,
-      )}
+    <StatusDot
+      tone={CARD_STATUS_TONE[status]}
+      className={status === "superseded" ? "line-through" : undefined}
     >
-      <Icon className="size-3 shrink-0" aria-hidden="true" />
-      <span>
-        {revision ? `r${revision} · ` : ""}
-        {GRADING_CARD_STATUS_LABELS[status]}
-      </span>
-    </Badge>
+      {revision ? `r${revision} · ` : ""}
+      {GRADING_CARD_STATUS_LABELS[status]}
+    </StatusDot>
   );
 }
 
-const SPEC_STATUS_STYLE: Record<
-  SpecEvaluationStatus,
-  { className: string; Icon: typeof CheckCircle2 }
-> = {
-  eligible: {
-    className: "border-status-ok-border bg-status-ok-bg text-status-ok",
-    Icon: CheckCircle2,
-  },
-  awaiting_measurement: {
-    className: "border-status-warn-border bg-status-warn-bg text-status-warn",
-    Icon: AlertTriangle,
-  },
-  ineligible: {
-    className: "border-status-err-border bg-status-err-bg text-status-err",
-    Icon: XCircle,
-  },
+const SPEC_STATUS_TONE: Record<SpecEvaluationStatus, DotTone> = {
+  eligible: "ok",
+  awaiting_measurement: "warn",
+  ineligible: "err",
 };
 
 export function SpecStatusBadge({
@@ -156,51 +119,25 @@ export function SpecStatusBadge({
   status: SpecEvaluationStatus;
   label?: string;
 }) {
-  const { className: tone, Icon } = SPEC_STATUS_STYLE[status];
   return (
-    <Badge
-      variant="outline"
-      className={cn(
-        "status-pill inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium leading-tight",
-        tone,
-      )}
-    >
-      <Icon className="size-3 shrink-0" aria-hidden="true" />
-      <span>{label ?? SPEC_STATUS_LABELS[status]}</span>
-    </Badge>
+    <StatusDot tone={SPEC_STATUS_TONE[status]}>
+      {label ?? SPEC_STATUS_LABELS[status]}
+    </StatusDot>
   );
 }
 
-const SOURCE_TYPE_STYLE: Record<
-  SourceType,
-  { className: string; Icon: typeof Cpu }
-> = {
-  ai_vision: {
-    className: "border-status-info-border bg-status-info-bg text-status-info",
-    Icon: Cpu,
-  },
-  instrument: {
-    className: "border-border bg-surface-subtle text-heading",
-    Icon: Gauge,
-  },
-  qa: {
-    className: "border-status-ok-border bg-status-ok-bg text-status-ok",
-    Icon: UserCheck,
-  },
+const SOURCE_TYPE_ICON: Record<SourceType, typeof Cpu> = {
+  ai_vision: Cpu,
+  instrument: Gauge,
+  qa: UserCheck,
 };
 
 export function SourceTypeBadge({ sourceType }: { sourceType: SourceType }) {
-  const { className: tone, Icon } = SOURCE_TYPE_STYLE[sourceType];
+  const Icon = SOURCE_TYPE_ICON[sourceType];
   return (
-    <Badge
-      variant="outline"
-      className={cn(
-        "status-pill inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium",
-        tone,
-      )}
-    >
-      <Icon className="size-3 shrink-0" aria-hidden="true" />
-      <span>{SOURCE_TYPE_LABELS[sourceType]}</span>
-    </Badge>
+    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded border border-border-subtle bg-card px-1.5 py-0.5 text-[11.5px] font-medium text-foreground">
+      <Icon className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+      {SOURCE_TYPE_LABELS[sourceType]}
+    </span>
   );
 }
