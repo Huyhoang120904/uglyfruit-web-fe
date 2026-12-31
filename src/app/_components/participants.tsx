@@ -10,22 +10,9 @@ const partners = [
 export function Participants() {
   return (
     <section id="doi-tac" className="market-partners">
-      <div className="freight-grid items-start">
+      <div className="freight-grid">
         <div>
-          <p className="eyebrow">Các bên tham gia</p>
           <h2><span className="type-mask"><span>Ai làm gì</span></span> <span className="type-mask"><span><em>trước giờ xe chạy?</em></span></span></h2>
-          <figure className="cutout-art green-bunch">
-            <Image
-              src="/cutout-green.webp"
-              alt="Cụm xoài keo xanh tươi kèm lá xanh"
-              width={992}
-              height={488}
-              loading="eager"
-              sizes="(max-width: 800px) 86vw, 390px"
-            />
-          </figure>
-        </div>
-        <div>
           {partners.map(([title, description]) => (
             <article key={title} className="partner-row">
               <h3>{title}</h3>
@@ -33,6 +20,16 @@ export function Participants() {
             </article>
           ))}
         </div>
+        <figure className="cutout-art green-bunch">
+          <Image
+            src="/cutout-green.webp"
+            alt="Cụm xoài keo xanh tươi kèm lá xanh"
+            width={992}
+            height={488}
+            loading="eager"
+            sizes="(max-width: 800px) 86vw, 390px"
+          />
+        </figure>
       </div>
     </section>
   );
@@ -42,7 +39,6 @@ export function Traceability() {
   return (
     <section id="truy-xuat" className="freight-grid">
       <div>
-        <p className="eyebrow">Truy xuất nguồn gốc</p>
         <h2><span className="type-mask"><span>Mỗi lô xoài</span></span> <span className="type-mask"><span><em>có mã riêng.</em></span></span></h2>
         <p className="lead">Chỉ cần quét mã QR của chuyến xe, xưởng có thể mở phiếu của từng lô và đối chiếu với tem trên sọt.</p>
       </div>
@@ -73,7 +69,6 @@ export function Questions() {
     <section id="hoi-dap" className="border-t border-[#ced8ce]">
       <div className="freight-grid items-start">
         <div>
-          <p className="eyebrow">Hỏi đáp</p>
           <h2><span className="type-mask"><span>Trước khi</span></span> <span className="type-mask"><span><em>chốt chuyến</em></span></span></h2>
           <figure className="cutout-art blush-bunch">
             <Image

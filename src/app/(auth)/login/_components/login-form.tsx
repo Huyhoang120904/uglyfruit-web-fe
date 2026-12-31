@@ -72,7 +72,7 @@ export function LoginForm() {
         <h1 className="auth-heading text-[2rem] leading-[1.15] sm:text-[2.25rem]">
           Đăng nhập
         </h1>
-        <p className="mt-2 text-[15px] leading-relaxed text-[#4e5b4e] text-pretty">
+        <p className="mt-2 text-[15px] leading-relaxed text-[#52665d] text-pretty">
           Nhập email và mật khẩu để vào cổng làm việc.
         </p>
       </div>
@@ -81,7 +81,7 @@ export function LoginForm() {
         {submitError ? (
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-[10px] border border-[#e5b8ad] bg-[#fdf1ee] px-3.5 py-3 text-[13.5px] leading-snug text-[#8f2618]"
+            className="flex items-start gap-2.5 rounded-md border border-[#e5b8ad] bg-[#fdf1ee] px-3.5 py-3 text-[13.5px] leading-snug text-[#8f2618]"
           >
             <AlertCircle
               className="mt-0.5 size-4 shrink-0"
@@ -94,7 +94,7 @@ export function LoginForm() {
         <div className="space-y-1.5">
           <label
             htmlFor="login-email"
-            className="block text-[13.5px] font-medium text-[#2c3a2f]"
+            className="block text-[13.5px] font-medium text-[#253830]"
           >
             Email
           </label>
@@ -130,7 +130,7 @@ export function LoginForm() {
           <div className="flex items-center justify-between gap-3">
             <label
               htmlFor="login-password"
-              className="block text-[13.5px] font-medium text-[#2c3a2f]"
+              className="block text-[13.5px] font-medium text-[#253830]"
             >
               Mật khẩu
             </label>
@@ -164,7 +164,7 @@ export function LoginForm() {
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
               aria-pressed={showPassword}
-              className="absolute top-1/2 right-1.5 flex size-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#4e5b4e] transition-colors hover:bg-[#efede3] hover:text-[#1d2a20]"
+              className="absolute top-1/2 right-1.5 flex size-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#52665d] transition-colors hover:bg-[#e6eee9] hover:text-[#10211a]"
             >
               {showPassword ? (
                 <EyeOff className="size-4" aria-hidden="true" />
@@ -187,7 +187,7 @@ export function LoginForm() {
         <button
           type="submit"
           disabled={loginMutation.isPending}
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#1f3326] px-6 text-[15px] font-semibold text-[#fffdf8] transition-[background-color,transform] duration-150 hover:bg-[#15241b] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-md bg-[#144535] px-6 text-[15px] font-semibold text-[#ffffff] transition-[background-color,transform] duration-150 hover:bg-[#0f3629] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loginMutation.isPending ? (
             <>
@@ -200,12 +200,12 @@ export function LoginForm() {
         </button>
       </form>
 
-      <div className="border-t border-[#d5d7c7] pt-6">
-        <p className="text-center text-[14.5px] text-[#4e5b4e]">
+      <div className="border-t border-[#dbe6df] pt-6">
+        <p className="text-center text-[14.5px] text-[#52665d]">
           Chưa có tài khoản?{" "}
           <Link
             href="/register"
-            className="font-semibold text-[#1d2a20] underline decoration-[#b78228] decoration-[1.5px] underline-offset-4 transition-colors hover:text-[#121f17] hover:decoration-[#1d2a20]"
+            className="font-semibold text-[#10211a] underline decoration-[#2c6e58] decoration-[1.5px] underline-offset-4 transition-colors hover:text-[#10211a] hover:decoration-[#10211a]"
           >
             Tạo tài khoản mới
           </Link>

@@ -16,7 +16,6 @@ export function MangoIntro() {
         />
       </div>
       <div className="freight-copy">
-        <p className="eyebrow">Từ nhà vườn đến xưởng chế biến</p>
         <h1><span className="type-mask"><span>Nhiều vựa xoài,</span></span> <span className="type-mask"><span><em>một chuyến xe.</em></span></span></h1>
         <p className="lead">UglyFruit giúp các vựa cùng tuyến thuê chung xe chở xoài về xưởng. Trước khi chốt chuyến, mỗi vựa biết xe đến lúc nào và mình trả bao nhiêu.</p>
         <div className="flex flex-wrap items-center gap-x-7 gap-y-4">
@@ -28,9 +27,9 @@ export function MangoIntro() {
       </div>
       <div className="hero-index">
         <span>Cái Bè · Tiền Giang</span>
-        <a href="#doi-tac"><span>01</span> Đối tác</a>
-        <a href="#ghep-chuyen"><span>02</span> Ghép chuyến</a>
-        <a href="#truy-xuat"><span>03</span> Truy xuất</a>
+        <a href="#doi-tac">Đối tác</a>
+        <a href="#ghep-chuyen">Ghép chuyến</a>
+        <a href="#truy-xuat">Truy xuất</a>
       </div>
     </section>
   );
