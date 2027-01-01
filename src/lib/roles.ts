@@ -96,10 +96,6 @@ export function canRoleCreateLot(role: UserRole | undefined): boolean {
   return role === "grower" || role === "admin";
 }
 
-export function canRoleReserveLot(role: UserRole | undefined): boolean {
-  return role === "factory_buyer" || role === "admin";
-}
-
 /** Chỉ vựa gửi lời chào và chỉ xưởng gửi lời mời; admin chỉ xem. */
 export function canRoleSendOffer(
   role: UserRole | undefined,

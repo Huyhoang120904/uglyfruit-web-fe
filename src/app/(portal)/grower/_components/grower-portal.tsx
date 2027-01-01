@@ -222,7 +222,7 @@ export function GrowerPortal() {
                 tone: "ok",
               },
               {
-                label: "Đã được giữ chỗ",
+                label: "Đã được chốt",
                 value: formatKg(stats.reservedKg),
                 hint: `${stats.reservedPct}% tổng sản lượng`,
               },
@@ -518,7 +518,7 @@ export function GrowerPortal() {
               <div className="space-y-1.5">
                 <div className="flex items-baseline justify-between text-xs">
                   <span className="text-muted-foreground">
-                    Tỷ lệ đã giữ chỗ
+                    Tỷ lệ đã được chốt
                   </span>
                   <span className="font-semibold text-heading tabular-nums">
                     {stats.reservedPct}%
@@ -532,7 +532,7 @@ export function GrowerPortal() {
                 </div>
                 <p className="text-[11px] text-muted-foreground tabular-nums">
                   {formatKg(stats.reservedKg)} /{" "}
-                  {formatKg(stats.totalDeclaredKg)} đã được nhà máy giữ chỗ
+                  {formatKg(stats.totalDeclaredKg)} đã được nhà máy chốt
                 </p>
               </div>
 

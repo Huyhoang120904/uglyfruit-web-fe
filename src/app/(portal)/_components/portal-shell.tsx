@@ -49,7 +49,6 @@ import {
   ROLE_LABELS,
   canRoleCreateLot,
   canRoleGradeOrSign,
-  canRoleReserveLot,
 } from "@/lib/roles";
 import { useOpsUIStore } from "@/store/ops-ui-provider";
 import { cn } from "@/lib/utils";
@@ -437,9 +436,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
         ? user && !canRoleGradeOrSign(user.role)
           ? "Chế độ chỉ xem — chỉ tài khoản Kiểm định QC/QA mới có thể lập và ký phiếu."
           : null
-        : pathname === "/factory" && user && !canRoleReserveLot(user.role)
-          ? "Chế độ chỉ xem — chỉ tài khoản Nhà máy chế biến mới có thể giữ chỗ lô."
-          : null;
+        : null;
 
   return (
     <div className="flex min-h-screen w-full bg-background">

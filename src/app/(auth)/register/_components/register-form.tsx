@@ -129,7 +129,7 @@ function RoleForm({ initialRole }: { initialRole: RegisterRole }) {
           </div>
           <p className="mt-2 text-[13px] leading-snug text-[#52665d]">
             {isFactoryBuyer
-              ? "Theo dõi lô xoài sẵn có và giữ chỗ khối lượng cho xưởng."
+              ? "Đăng nhu cầu thu mua và chốt nguyên lô cho xưởng."
               : "Khai báo lô xoài và quản lý điểm gom của vựa hoặc HTX."}
           </p>
         </fieldset>

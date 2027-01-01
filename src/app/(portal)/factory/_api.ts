@@ -2,7 +2,6 @@ import { fetchClient } from "@/lib/fetch-client";
 import {
   demandFactoryOptionsSchema,
   demandReadSchema,
-  lotReadSchema,
   paginatedDemandsSchema,
   paginatedLotsSchema,
   type CreateDemandPayload,
@@ -10,7 +9,6 @@ import {
   type DemandFactoryOption,
   type DemandRead,
   type DemandStatus,
-  type LotRead,
   type PaginatedDemands,
   type PaginatedLots,
   type UpdateDemandPayload,
@@ -25,17 +23,6 @@ export async function fetchFactoryLots(
     cache: "no-store",
   });
   return paginatedLotsSchema.parse(raw);
-}
-
-export async function reserveLotWeight(
-  lotId: string,
-  weightKg: number,
-): Promise<LotRead> {
-  const raw = await fetchClient.post<unknown>(
-    `/lots/${encodeURIComponent(lotId)}/reserve`,
-    { weight_kg: weightKg },
-  );
-  return lotReadSchema.parse(raw);
 }
 
 export const DEMAND_PAGE_SIZE = 20;

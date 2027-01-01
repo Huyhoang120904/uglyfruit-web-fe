@@ -188,7 +188,7 @@ export const lotReadSchema = z.object({
 
 export type LotRead = z.infer<typeof lotReadSchema>;
 
-/** Lô chưa bị nhà máy giữ chỗ thì vựa còn sửa hoặc huỷ được; khớp quy tắc backend. */
+/** Lô chưa được chốt cho xưởng nào thì vựa còn sửa hoặc huỷ được; khớp quy tắc backend. */
 export function isLotEditable(lot: LotRead): boolean {
   return (
     ["draft", "syncing", "awaiting_qa", "graded"].includes(lot.status) &&
