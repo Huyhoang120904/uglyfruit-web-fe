@@ -28,7 +28,7 @@ export const DEMAND_STATUS_LABELS: Record<DemandStatus, string> = {
   cancelled: "Đã huỷ",
 };
 
-const numberSchema = z
+export const numberSchema = z
   .union([z.number(), z.string()])
   .transform((value) => Number(value))
   .refine((value) => Number.isFinite(value), {
@@ -58,6 +58,8 @@ export const demandReadSchema = z.object({
   notes: z.string().nullable(),
   status: demandStatusSchema,
   is_expired: z.boolean(),
+  confirmed_kg: numberSchema,
+  remaining_kg: numberSchema,
   created_at: z.string(),
   updated_at: z.string(),
 });

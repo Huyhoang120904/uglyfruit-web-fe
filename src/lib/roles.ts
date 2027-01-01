@@ -100,6 +100,14 @@ export function canRoleReserveLot(role: UserRole | undefined): boolean {
   return role === "factory_buyer" || role === "admin";
 }
 
+/** Chỉ vựa gửi lời chào và chỉ xưởng gửi lời mời; admin chỉ xem. */
+export function canRoleSendOffer(
+  role: UserRole | undefined,
+  side: "grower" | "factory",
+): boolean {
+  return role === (side === "grower" ? "grower" : "factory_buyer");
+}
+
 export function canRoleGradeOrSign(role: UserRole | undefined): boolean {
   return role === "factory_kcs" || role === "admin";
 }
