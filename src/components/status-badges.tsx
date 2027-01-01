@@ -62,6 +62,7 @@ const LOT_STATUS_TONE: Record<LotStatus, DotTone> = {
   partially_allocated: "info",
   fully_allocated: "ok",
   closed: "neutral",
+  cancelled: "err",
 };
 
 export function LotStatusBadge({

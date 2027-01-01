@@ -46,6 +46,8 @@ import {
   CULTIVAR_LABELS,
   type GradingCardRead,
 } from "@/app/(portal)/qa/_schemas";
+import { RIPENESS_LABELS } from "@/lib/lot-contract";
+import { formatTimeVn } from "@/lib/vn-time";
 import {
   useQALotDetail,
   useSignQAGradingCard,
@@ -324,7 +326,11 @@ export function QALotSheet({
   const { data: user } = useCurrentUser();
   const detailQuery = useQALotDetail(lotId);
   const lot = detailQuery.data;
-  const canGrade = canRoleGradeOrSign(user?.role);
+  // Lô đã đóng hoặc huỷ chỉ còn để xem.
+  const canGrade =
+    canRoleGradeOrSign(user?.role) &&
+    lot?.status !== "cancelled" &&
+    lot?.status !== "closed";
 
   const revisions =
     lot?.grading_cards && lot.grading_cards.length > 0
@@ -407,6 +413,22 @@ export function QALotSheet({
                 <dd className="mt-0.5 tabular-nums">
                   {formatDateVi(lot.harvest_date)}
                 </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Độ chín</dt>
+                <dd className="mt-0.5">
+                  {lot.ripeness ? RIPENESS_LABELS[lot.ripeness] : "Chưa khai"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Giờ cắt (giờ VN)</dt>
+                <dd className="mt-0.5 tabular-nums">
+                  {lot.harvested_at ? formatTimeVn(lot.harvested_at) : "Chưa khai"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Số sọt</dt>
+                <dd className="mt-0.5 tabular-nums">{lot.crates_total} sọt</dd>
               </div>
               <div className="col-span-2 border-t border-border-subtle pt-1.5 sm:col-span-3">
                 <dt className="text-[11px] text-muted-foreground">QR ULID</dt>

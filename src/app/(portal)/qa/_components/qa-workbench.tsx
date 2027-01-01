@@ -79,8 +79,12 @@ export function QAWorkbench() {
   });
 
   const allLots = useMemo(
-    () => lotsQuery.data?.items ?? [],
-    [lotsQuery.data?.items],
+    // Lô đã huỷ chỉ hiện khi chủ động lọc, để không bị đếm là chờ kiểm định.
+    () =>
+      (lotsQuery.data?.items ?? []).filter(
+        (lot) => lot.status !== "cancelled" || lotFilters.status === "cancelled",
+      ),
+    [lotsQuery.data?.items, lotFilters.status],
   );
 
   const stats = useMemo(() => {

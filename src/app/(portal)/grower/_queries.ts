@@ -1,28 +1,49 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
+  cancelGrowerLot,
   createGrowerLot,
+  fetchAllGrowerLots,
   fetchGrowerLotDetail,
   fetchGrowerLots,
   fetchOpenDemands,
+  updateGrowerLot,
+  type GrowerLotFilters,
 } from "@/app/(portal)/grower/_api";
 import type {
   CreateLotPayload,
   Cultivar,
+  UpdateLotPayload,
 } from "@/app/(portal)/grower/_schemas";
+import { describeApiError, isStaleResourceError } from "@/lib/api-error";
 
 export const growerKeys = {
   all: ["lots"] as const,
-  list: (search: string) => [...growerKeys.all, "grower", { search }] as const,
+  list: (filters: GrowerLotFilters) =>
+    [...growerKeys.all, "grower", filters] as const,
+  everything: () => [...growerKeys.all, "grower", "everything"] as const,
   detail: (id: string) => [...growerKeys.all, "detail", id] as const,
 };
 
-export function useGrowerLots(search = "") {
+export function useGrowerLots(filters: GrowerLotFilters) {
   return useQuery({
-    queryKey: growerKeys.list(search),
-    queryFn: ({ signal }) => fetchGrowerLots(search, signal),
+    queryKey: growerKeys.list(filters),
+    queryFn: ({ signal }) => fetchGrowerLots(filters, signal),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useAllGrowerLots() {
+  return useQuery({
+    queryKey: growerKeys.everything(),
+    queryFn: ({ signal }) => fetchAllGrowerLots(signal),
   });
 }
 
@@ -54,6 +75,41 @@ export function useCreateGrowerLot() {
       });
     },
   });
+}
+
+function useLotChange<TVariables>(
+  mutationFn: (variables: TVariables) => Promise<unknown>,
+  successTitle: string,
+  errorTitle: string,
+) {
+  const queryClient = useQueryClient();
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: growerKeys.all });
+
+  return useMutation({
+    mutationFn,
+    onSuccess: () => {
+      void refresh();
+      toast.success(successTitle);
+    },
+    onError: (error) => {
+      toast.error(errorTitle, { description: describeApiError(error) });
+      if (isStaleResourceError(error)) void refresh();
+    },
+  });
+}
+
+export function useUpdateGrowerLot() {
+  return useLotChange(
+    (variables: { lotId: string; payload: UpdateLotPayload }) =>
+      updateGrowerLot(variables.lotId, variables.payload),
+    "Đã lưu thay đổi của lô",
+    "Không thể sửa lô",
+  );
+}
+
+export function useCancelGrowerLot() {
+  return useLotChange(cancelGrowerLot, "Đã huỷ lô", "Không thể huỷ lô");
 }
 
 // Chung tiền tố "demands" với cổng nhà máy để thao tác bên đó làm mới cả danh sách này.
