@@ -4,9 +4,30 @@ export {
   LOT_STATUS_LABELS,
   lotReadSchema,
   paginatedLotsSchema,
+  type Cultivar,
   type LotRead,
   type PaginatedLots,
 } from "@/lib/lot-contract";
+export {
+  DEMAND_STATUS_LABELS,
+  demandFactoryOptionsSchema,
+  demandFormSchema,
+  demandReadSchema,
+  paginatedDemandsSchema,
+  PROCESS_TYPE_LABELS,
+  processTypeSchema,
+  toCreateDemandPayload,
+  toDemandFormValues,
+  toRepostFormValues,
+  toUpdateDemandPayload,
+  type CreateDemandPayload,
+  type DemandFactoryOption,
+  type DemandFormValues,
+  type DemandRead,
+  type DemandStatus,
+  type PaginatedDemands,
+  type UpdateDemandPayload,
+} from "@/lib/demand-contract";
 
 export const reserveLotFormSchema = z.object({
   weight_kg: z

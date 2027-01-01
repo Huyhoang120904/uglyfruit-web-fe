@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { todayVn, vnIso } from "@/lib/vn-time";
 
 const numericSchema = z
   .union([z.number(), z.string()])
@@ -23,6 +24,14 @@ export const CULTIVAR_LABELS: Record<Cultivar, string> = {
   xoai_dai_loan: "Xoài Đài Loan",
 };
 
+export const ripenessSchema = z.enum(["soft_ripe", "firm"]);
+export type Ripeness = z.infer<typeof ripenessSchema>;
+
+export const RIPENESS_LABELS: Record<Ripeness, string> = {
+  soft_ripe: "Chín mềm",
+  firm: "Hườm, cứng",
+};
+
 export const lotStatusSchema = z.enum([
   "draft",
   "syncing",
@@ -31,6 +40,7 @@ export const lotStatusSchema = z.enum([
   "partially_allocated",
   "fully_allocated",
   "closed",
+  "cancelled",
 ]);
 export type LotStatus = z.infer<typeof lotStatusSchema>;
 
@@ -42,6 +52,7 @@ export const LOT_STATUS_LABELS: Record<LotStatus, string> = {
   partially_allocated: "Phân bổ một phần",
   fully_allocated: "Đã phân bổ đủ",
   closed: "Đã đóng lô",
+  cancelled: "Đã huỷ",
 };
 
 export const gradingCardStatusSchema = z.enum([
@@ -70,13 +81,14 @@ export const SPEC_STATUS_LABELS: Record<SpecEvaluationStatus, string> = {
   ineligible: "Không đạt",
 };
 
-export const sourceTypeSchema = z.enum(["ai_vision", "instrument", "qa"]);
+export const sourceTypeSchema = z.enum(["ai_vision", "instrument", "qa", "grower"]);
 export type SourceType = z.infer<typeof sourceTypeSchema>;
 
 export const SOURCE_TYPE_LABELS: Record<SourceType, string> = {
   ai_vision: "AI Vision",
   instrument: "Thiết bị đo",
   qa: "Kiểm định QA",
+  grower: "Vựa/HTX tự khai",
 };
 
 export const visualAssessmentSchema = z
@@ -129,6 +141,7 @@ export const gradingCardReadSchema = z.object({
   lot_id: z.string().optional(),
   revision: z.number().int().positive(),
   status: gradingCardStatusSchema,
+  drafted_by_role: z.string().nullable().optional(),
   crates_sampled: z.number().int().nonnegative(),
   fruits_inspected: z.number().int().nonnegative(),
   low_sample_power: z.boolean(),
@@ -159,6 +172,8 @@ export const lotReadSchema = z.object({
   farm_name: z.string(),
   province: z.string(),
   harvest_date: z.string(),
+  ripeness: ripenessSchema.nullable().optional(),
+  harvested_at: z.string().nullable().optional(),
   declared_weight_kg: numericSchema,
   available_weight_kg: numericSchema,
   crates_total: z.number().int().nonnegative(),
@@ -170,6 +185,14 @@ export const lotReadSchema = z.object({
 });
 
 export type LotRead = z.infer<typeof lotReadSchema>;
+
+/** Lô chưa bị nhà máy giữ chỗ thì vựa còn sửa hoặc huỷ được; khớp quy tắc backend. */
+export function isLotEditable(lot: LotRead): boolean {
+  return (
+    ["draft", "syncing", "awaiting_qa", "graded"].includes(lot.status) &&
+    lot.available_weight_kg === lot.declared_weight_kg
+  );
+}
 
 export const lotDetailReadSchema = lotReadSchema.extend({
   grading_cards: z.array(gradingCardReadSchema).optional(),
@@ -194,7 +217,21 @@ export const healthReadySchema = z.object({
 
 export type HealthReadyResponse = z.infer<typeof healthReadySchema>;
 
-export const createLotFormSchema = z.object({
+/** Lệch đồng hồ tối đa cho phép, khớp quy tắc của backend. */
+const HARVESTED_AT_SKEW_MS = 5 * 60 * 1000;
+
+function hasCutFields(
+  value: unknown,
+): value is { harvest_date: string; cut_time: string } {
+  const fields = value as { harvest_date?: unknown; cut_time?: unknown } | null;
+  return (
+    typeof fields?.harvest_date === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(fields.harvest_date) &&
+    typeof fields.cut_time === "string"
+  );
+}
+
+const lotFormFieldsSchema = z.object({
   cultivar: cultivarSchema,
   farm_name: z
     .string()
@@ -219,6 +256,41 @@ export const createLotFormSchema = z.object({
     .positive("Số sọt phải lớn hơn 0.")
     .max(5000, "Số sọt không vượt quá 5.000 sọt."),
   notes: z.string().trim().max(500, "Ghi chú không vượt quá 500 ký tự.").optional(),
+  ripeness: ripenessSchema.optional(),
+  cut_time: z.string(),
 });
 
-export type CreateLotFormValues = z.infer<typeof createLotFormSchema>;
+/** Lô cũ thiếu độ chín hoặc giờ cắt thì khi sửa không bắt buộc bổ sung. */
+export function lotFormSchema(lot?: LotRead) {
+  const requireRipeness = !lot || Boolean(lot.ripeness);
+  const requireCutTime = !lot || Boolean(lot.harvested_at);
+
+  return lotFormFieldsSchema
+    .refine((v) => !requireRipeness || Boolean(v.ripeness), {
+      path: ["ripeness"],
+      message: "Vui lòng chọn độ chín.",
+    })
+    // Giờ cắt chỉ bắt buộc khi ngày thu hoạch là hôm nay hoặc đã qua.
+    .refine(
+      (v) => !requireCutTime || v.harvest_date > todayVn() || v.cut_time !== "",
+      {
+        path: ["cut_time"],
+        message: "Vui lòng nhập giờ cắt.",
+        when: ({ value }) => hasCutFields(value),
+      },
+    )
+    .refine(
+    (v) =>
+      v.harvest_date > todayVn() ||
+      v.cut_time === "" ||
+      Date.parse(vnIso(v.harvest_date, v.cut_time)) <=
+        Date.now() + HARVESTED_AT_SKEW_MS,
+    {
+      path: ["cut_time"],
+      message: "Giờ cắt không được ở tương lai (giờ Việt Nam).",
+      when: ({ value }) => hasCutFields(value),
+    },
+  );
+}
+
+export type CreateLotFormValues = z.infer<typeof lotFormFieldsSchema>;

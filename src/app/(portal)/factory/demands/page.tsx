@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { DemandsWorkbench } from "@/app/(portal)/factory/_components/demands-workbench";
+import { DemandBoard } from "@/app/(portal)/factory/_components/demand-board";
 
 export const metadata: Metadata = {
-  title: "Nhu cầu & Smart Match",
+  title: "Nhu cầu thu mua",
 };
 
 export default function FactoryDemandsPage() {
-  return <DemandsWorkbench />;
+  return <DemandBoard />;
 }

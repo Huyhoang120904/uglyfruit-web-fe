@@ -1,4 +1,4 @@
-import { Cpu, Gauge, UserCheck } from "lucide-react";
+import { Cpu, Gauge, Sprout, UserCheck } from "lucide-react";
 import {
   GRADING_CARD_STATUS_LABELS,
   LOT_STATUS_LABELS,
@@ -62,6 +62,7 @@ const LOT_STATUS_TONE: Record<LotStatus, DotTone> = {
   partially_allocated: "info",
   fully_allocated: "ok",
   closed: "neutral",
+  cancelled: "err",
 };
 
 export function LotStatusBadge({
@@ -130,6 +131,7 @@ const SOURCE_TYPE_ICON: Record<SourceType, typeof Cpu> = {
   ai_vision: Cpu,
   instrument: Gauge,
   qa: UserCheck,
+  grower: Sprout,
 };
 
 export function SourceTypeBadge({ sourceType }: { sourceType: SourceType }) {

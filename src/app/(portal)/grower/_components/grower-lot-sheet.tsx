@@ -15,8 +15,13 @@ import {
   SpecStatusBadge,
 } from "@/components/status-badges";
 import { formatDateTimeVi, formatDateVi, formatKg } from "@/lib/format";
-import { CULTIVAR_LABELS } from "@/app/(portal)/grower/_schemas";
+import { formatTimeVn } from "@/lib/vn-time";
+import {
+  CULTIVAR_LABELS,
+  RIPENESS_LABELS,
+} from "@/app/(portal)/grower/_schemas";
 import { useGrowerLotDetail } from "@/app/(portal)/grower/_queries";
+import { LotActions } from "@/app/(portal)/grower/_components/lot-actions";
 
 export function GrowerLotDetailContent({ lotId }: { lotId: string }) {
   const detailQuery = useGrowerLotDetail(lotId);
@@ -71,7 +76,23 @@ export function GrowerLotDetailContent({ lotId }: { lotId: string }) {
           <dt className="text-[11px] text-muted-foreground">Số sọt nhựa</dt>
           <dd className="mt-0.5 text-xs tabular-nums">{lot.crates_total} sọt</dd>
         </div>
+        <div>
+          <dt className="text-[11px] text-muted-foreground">Độ chín</dt>
+          <dd className="mt-0.5 text-xs">
+            {lot.ripeness ? RIPENESS_LABELS[lot.ripeness] : "Chưa khai"}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[11px] text-muted-foreground">
+            Giờ cắt (giờ VN)
+          </dt>
+          <dd className="mt-0.5 text-xs tabular-nums">
+            {lot.harvested_at ? formatTimeVn(lot.harvested_at) : "Chưa khai"}
+          </dd>
+        </div>
       </dl>
+
+      <LotActions lot={lot} />
 
       {lot.notes ? (
         <p className="rounded-lg bg-surface-subtle px-3 py-2 text-xs text-foreground">
@@ -94,11 +115,16 @@ export function GrowerLotDetailContent({ lotId }: { lotId: string }) {
 
         {!card ? (
           <p className="rounded-lg border border-dashed border-border p-3.5 text-xs text-muted-foreground">
-            Lô đang chờ kiểm định viên QA lập phiếu phân loại.
+            {lot.status === "cancelled"
+              ? "Lô đã huỷ."
+              : lot.grading_cards?.length
+                ? "Thông tin lô đã thay đổi nên phiếu cũ hết hiệu lực, đang chờ KCS duyệt lại."
+                : "Lô đang chờ kiểm định viên QA lập phiếu phân loại."}
           </p>
         ) : (
           <div className="space-y-2.5">
             <p className="text-xs text-muted-foreground tabular-nums">
+              {card.drafted_by_role === "grower" ? "Vựa/HTX lập nháp. " : ""}
               Mẫu đã kiểm: {card.fruits_inspected}/60 quả ({card.crates_sampled}{" "}
               sọt)
             </p>

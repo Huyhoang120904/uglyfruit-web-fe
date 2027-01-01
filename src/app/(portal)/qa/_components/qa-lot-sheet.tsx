@@ -46,6 +46,8 @@ import {
   CULTIVAR_LABELS,
   type GradingCardRead,
 } from "@/app/(portal)/qa/_schemas";
+import { RIPENESS_LABELS } from "@/lib/lot-contract";
+import { formatTimeVn } from "@/lib/vn-time";
 import {
   useQALotDetail,
   useSignQAGradingCard,
@@ -99,6 +101,7 @@ function CardPanel({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <GradingCardStatusBadge status={card.status} revision={card.revision} />
         <span className="text-xs text-muted-foreground tabular-nums">
+          {card.drafted_by_role === "grower" ? "Vựa/HTX lập nháp · " : ""}
           Cập nhật {formatDateTimeVi(card.created_at)}
         </span>
       </div>
@@ -225,6 +228,12 @@ function CardPanel({
         <h3 className="text-sm font-bold text-heading">
           Tương thích tiêu chuẩn nhà máy
         </h3>
+        {card.factory_spec_evaluation.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-border p-2.5 text-xs text-muted-foreground">
+            Chưa có kết luận theo dây chuyền. Lập phiếu nháp mới nếu KCS cần ghi
+            kết luận.
+          </p>
+        ) : null}
         <ul className="space-y-1.5">
           {card.factory_spec_evaluation.map((spec, idx) => (
             <li
@@ -247,7 +256,12 @@ function CardPanel({
 
       <Separator />
 
-      {card.status === "draft" ? (
+      {card.status === "draft" && card.drafted_by_role === "grower" ? (
+        <p className="rounded-lg border border-dashed border-border p-2.5 text-xs text-muted-foreground">
+          Phiếu nháp của vựa chỉ để tham khảo, không ký được. KCS lập phiếu mới
+          rồi ký phiếu đó.
+        </p>
+      ) : card.status === "draft" ? (
         <section aria-label="Ký xác nhận phiếu" className="space-y-2.5">
           <div className="space-y-1.5">
             <Label htmlFor="qa-reviewer-name">Người kiểm định QA ký số</Label>
@@ -324,7 +338,11 @@ export function QALotSheet({
   const { data: user } = useCurrentUser();
   const detailQuery = useQALotDetail(lotId);
   const lot = detailQuery.data;
-  const canGrade = canRoleGradeOrSign(user?.role);
+  // Lô đã đóng hoặc huỷ chỉ còn để xem.
+  const canGrade =
+    canRoleGradeOrSign(user?.role) &&
+    lot?.status !== "cancelled" &&
+    lot?.status !== "closed";
 
   const revisions =
     lot?.grading_cards && lot.grading_cards.length > 0
@@ -407,6 +425,22 @@ export function QALotSheet({
                 <dd className="mt-0.5 tabular-nums">
                   {formatDateVi(lot.harvest_date)}
                 </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Độ chín</dt>
+                <dd className="mt-0.5">
+                  {lot.ripeness ? RIPENESS_LABELS[lot.ripeness] : "Chưa khai"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Giờ cắt (giờ VN)</dt>
+                <dd className="mt-0.5 tabular-nums">
+                  {lot.harvested_at ? formatTimeVn(lot.harvested_at) : "Chưa khai"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Số sọt</dt>
+                <dd className="mt-0.5 tabular-nums">{lot.crates_total} sọt</dd>
               </div>
               <div className="col-span-2 border-t border-border-subtle pt-1.5 sm:col-span-3">
                 <dt className="text-[11px] text-muted-foreground">QR ULID</dt>

@@ -50,7 +50,7 @@ export interface CreateGradingCardDraftPayload {
     metric: string;
     value: number;
     unit: string;
-    source_type: "ai_vision" | "instrument" | "qa";
+    source_type: "ai_vision" | "instrument" | "qa" | "grower";
     device_id?: string | null;
     sample_count?: number | null;
   }>;

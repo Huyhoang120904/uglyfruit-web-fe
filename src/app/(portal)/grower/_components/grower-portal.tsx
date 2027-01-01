@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Building2,
   MapPin,
+  Plus,
   Search,
   ShieldCheck,
   Truck,
@@ -24,6 +25,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { DemandPager as Pager } from "@/components/demand-card";
+import { FilterSelect } from "@/components/filter-select";
 import { EmptyState } from "@/components/empty-state";
 import { InlineAlert } from "@/components/inline-alert";
 import { KpiStrip } from "@/components/kpi-strip";
@@ -33,30 +36,46 @@ import { formatDateVi, formatKg } from "@/lib/format";
 import { canRoleCreateLot } from "@/lib/roles";
 import { useCurrentUser } from "@/app/(auth)/_queries";
 import { useOnboardingStatus } from "@/app/(onboarding)/_queries";
-import { CULTIVAR_LABELS } from "@/app/(portal)/grower/_schemas";
-import { useGrowerLots } from "@/app/(portal)/grower/_queries";
-import { GrowerCreateLotDialog } from "@/app/(portal)/grower/_components/create-lot-dialog";
+import {
+  CULTIVAR_LABELS,
+  LOT_STATUS_LABELS,
+  type LotStatus,
+} from "@/app/(portal)/grower/_schemas";
+import { GROWER_LOT_PAGE_SIZE } from "@/app/(portal)/grower/_api";
+import {
+  useAllGrowerLots,
+  useGrowerLots,
+} from "@/app/(portal)/grower/_queries";
+import { GrowerLotFormDialog } from "@/app/(portal)/grower/_components/create-lot-dialog";
 import {
   GrowerLotDetailContent,
   GrowerLotSheet,
 } from "@/app/(portal)/grower/_components/grower-lot-sheet";
 
 export function GrowerPortal() {
-  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState<{
+    search: string;
+    status: LotStatus | "";
+    page: number;
+  }>({ search: "", status: "", page: 1 });
+  const { search, status } = filters;
   const [selectedLotId, setSelectedLotId] = useState<string | null>(null);
   const [mobileSheetLotId, setMobileSheetLotId] = useState<string | null>(null);
   const { data: user } = useCurrentUser();
   const onboardingQuery = useOnboardingStatus();
-  const lotsQuery = useGrowerLots(search);
-  const allLotsQuery = useGrowerLots("");
+  const lotsQuery = useGrowerLots(filters);
+  const allLotsQuery = useAllGrowerLots();
+  const totalMatches = lotsQuery.data?.total ?? 0;
 
   const items = useMemo(
     () => lotsQuery.data?.items ?? [],
     [lotsQuery.data?.items],
   );
   const allItems = useMemo(
-    () => allLotsQuery.data?.items ?? items,
-    [allLotsQuery.data?.items, items],
+    // Lô đã huỷ không còn là nguồn cung nên không tính vào chỉ số.
+    () =>
+      (allLotsQuery.data ?? items).filter((lot) => lot.status !== "cancelled"),
+    [allLotsQuery.data, items],
   );
 
   const stats = useMemo(() => {
@@ -163,8 +182,16 @@ export function GrowerPortal() {
           </p>
         )}
 
-        <GrowerCreateLotDialog
-          disabled={!canCreate}
+        <GrowerLotFormDialog
+          trigger={
+            <Button
+              disabled={!canCreate}
+              className="h-8.5 gap-1.5 rounded-md bg-primary px-3.5 text-[13px] font-medium text-primary-foreground hover:bg-primary-hover"
+            >
+              <Plus className="size-3.5" aria-hidden="true" />
+              <span>Khai báo lô mới</span>
+            </Button>
+          }
           defaultFarmName={cp?.name || org?.name || ""}
           defaultProvince={cp?.province || org?.province || ""}
         />
@@ -176,7 +203,7 @@ export function GrowerPortal() {
             label="Chỉ số cổng HTX"
             items={[
               {
-                label: "Tổng số lô đã tạo",
+                label: "Tổng số lô",
                 value: `${stats.totalLots} lô`,
                 hint: `${stats.totalCrates} sọt nhựa`,
               },
@@ -212,9 +239,19 @@ export function GrowerPortal() {
                   Nhật ký lô hàng của HTX
                 </h2>
                 <span className="inline-flex items-center rounded bg-surface-subtle px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
-                  {items.length} lô
+                  {totalMatches} lô
                 </span>
               </div>
+              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+              <FilterSelect
+                label="Lọc theo trạng thái lô"
+                allLabel="Mọi trạng thái"
+                options={LOT_STATUS_LABELS}
+                value={status}
+                onChange={(next) =>
+                  setFilters({ search, status: next, page: 1 })
+                }
+              />
               <div className="w-full sm:w-60">
                 <Label htmlFor="grower-search" className="sr-only">
                   Tìm mã lô hoặc tên điểm gom
@@ -229,10 +266,13 @@ export function GrowerPortal() {
                     type="search"
                     placeholder="Tìm mã lô, điểm gom…"
                     value={search}
-                    onChange={(e) => setSearch(e.target.value)}
+                    onChange={(e) =>
+                      setFilters({ search: e.target.value, status, page: 1 })
+                    }
                     className="pl-8 text-[13px]"
                   />
                 </div>
+              </div>
               </div>
             </div>
 
@@ -252,20 +292,22 @@ export function GrowerPortal() {
                   : null}
               </InlineAlert>
             ) : items.length === 0 ? (
-              search.trim() ? (
+              search.trim() || status ? (
                 <EmptyState
                   title="Không tìm thấy lô nào"
                   action={
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={() => setSearch("")}
+                      onClick={() =>
+                        setFilters({ search: "", status: "", page: 1 })
+                      }
                     >
-                      Xoá tìm kiếm
+                      Xoá bộ lọc
                     </Button>
                   }
                 >
-                  Thử mã lô hoặc tên điểm gom khác.
+                  Thử từ khoá hoặc trạng thái khác.
                 </EmptyState>
               ) : (
                 <EmptyState title="HTX chưa có lô xoài nào">
@@ -384,9 +426,7 @@ export function GrowerPortal() {
                 </Table>
                 <div className="flex flex-col gap-1 border-t border-border-subtle bg-surface-subtle/40 px-4 py-2 text-[11.5px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
                   <span className="tabular-nums">
-                    {search.trim()
-                      ? `Hiển thị ${items.length} / ${allItems.length} lô hàng của HTX`
-                      : `Hiển thị ${items.length} lô hàng của HTX`}
+                    Hiển thị {items.length} / {totalMatches} lô
                   </span>
                   <span className="font-medium text-heading/80">
                     Bấm vào dòng để xem chi tiết phiếu kiểm định →
@@ -395,6 +435,14 @@ export function GrowerPortal() {
               </div>
             )}
           </section>
+
+          <Pager
+            label="Phân trang lô hàng"
+            page={filters.page}
+            pageSize={GROWER_LOT_PAGE_SIZE}
+            total={totalMatches}
+            onPageChange={(page) => setFilters({ search, status, page })}
+          />
 
           <div className="flex flex-col gap-1.5 rounded-xl border border-status-ok-border bg-status-ok-bg px-4 py-2.5 text-xs text-foreground sm:flex-row sm:items-center sm:justify-between">
             <p className="flex items-center gap-2">
