@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { AlertTriangle, CircleAlert, RotateCcw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,6 +46,7 @@ import {
 } from "@/app/(portal)/qa/_schemas";
 import { useQALots } from "@/app/(portal)/qa/_queries";
 import { QALotSheet } from "@/app/(portal)/qa/_components/qa-lot-sheet";
+import { AwaitingQualityOffers } from "@/app/(portal)/qa/_components/awaiting-quality-offers";
 
 const FACTORY_COLUMNS: Array<{ key: FactoryLineKey; label: string }> = [
   { key: "puree", label: "Puree" },
@@ -71,6 +72,14 @@ export function QAWorkbench() {
   const resetLotFilters = useOpsUIStore((state) => state.resetLotFilters);
   const selectedLotId = useOpsUIStore((state) => state.selectedLotId);
   const setSelectedLotId = useOpsUIStore((state) => state.setSelectedLotId);
+
+  // Xưởng của đề nghị vừa bấm, để phiếu nháp chọn sẵn đúng xưởng.
+  const [offerFactoryId, setOfferFactoryId] = useState<string | null>(null);
+
+  function openLot(lotId: string, factoryId: string | null = null) {
+    setOfferFactoryId(factoryId);
+    setSelectedLotId(lotId);
+  }
 
   const lotsQuery = useQALots({
     status: lotFilters.status,
@@ -193,6 +202,8 @@ export function QAWorkbench() {
           },
         ]}
       />
+
+      <AwaitingQualityOffers onOpenLot={openLot} />
 
       <section
         aria-label="Danh sách lô và đánh giá dây chuyền chế biến"
@@ -399,7 +410,7 @@ export function QAWorkbench() {
                       <TableRow
                         key={lot.id}
                         data-state={isSelected ? "selected" : undefined}
-                        onClick={() => setSelectedLotId(lot.id)}
+                        onClick={() => openLot(lot.id)}
                         className={cn(
                           "cursor-pointer border-b border-border-subtle bg-card transition-colors hover:bg-surface-subtle/60",
                           lowSample &&
@@ -413,7 +424,7 @@ export function QAWorkbench() {
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              setSelectedLotId(lot.id);
+                              openLot(lot.id);
                             }}
                             className="w-full text-left focus-visible:outline-2 focus-visible:outline-ring"
                           >
@@ -503,6 +514,7 @@ export function QAWorkbench() {
 
       <QALotSheet
         lotId={selectedLotId}
+        defaultFactoryId={offerFactoryId}
         onClose={() => setSelectedLotId(null)}
       />
     </div>

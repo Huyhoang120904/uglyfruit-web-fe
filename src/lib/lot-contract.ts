@@ -157,6 +157,8 @@ export const gradingCardReadSchema = z.object({
   reviewer_name: z.string().nullable().optional(),
   signed_at: z.string().nullable().optional(),
   card_sha256: z.string().nullable().optional(),
+  factory_id: z.string().nullable().optional(),
+  factory_name: z.string().nullable().optional(),
   created_at: z.string(),
   updated_at: z.string().optional(),
 });

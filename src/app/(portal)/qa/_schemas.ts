@@ -12,6 +12,7 @@ export {
   type LotStatus,
   type PaginatedLots,
 } from "@/lib/lot-contract";
+export { demandFactoryOptionsSchema } from "@/lib/demand-contract";
 
 export const draftCardFormSchema = z.object({
   crates_sampled: z
@@ -43,6 +44,8 @@ export const draftCardFormSchema = z.object({
 export type DraftCardFormValues = z.infer<typeof draftCardFormSchema>;
 
 export interface CreateGradingCardDraftPayload {
+  /** Xưởng mà phiếu thuộc về; bỏ trống thì máy chủ tự gán khi chỉ có một xưởng. */
+  factory_id?: string;
   crates_sampled: number;
   fruits_inspected: number;
   visual_assessment: Record<string, unknown>;
