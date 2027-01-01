@@ -9,6 +9,7 @@ import {
 import { toast } from "sonner";
 import {
   cancelGrowerLot,
+  createGrowerDraftCard,
   createGrowerLot,
   fetchAllGrowerLots,
   fetchGrowerLotDetail,
@@ -20,6 +21,7 @@ import {
 import type {
   CreateLotPayload,
   Cultivar,
+  GrowerDraftCardPayload,
   UpdateLotPayload,
 } from "@/app/(portal)/grower/_schemas";
 import { describeApiError, isStaleResourceError } from "@/lib/api-error";
@@ -110,6 +112,15 @@ export function useUpdateGrowerLot() {
 
 export function useCancelGrowerLot() {
   return useLotChange(cancelGrowerLot, "Đã huỷ lô", "Không thể huỷ lô");
+}
+
+export function useCreateGrowerDraftCard() {
+  return useLotChange(
+    (variables: { lotId: string; payload: GrowerDraftCardPayload }) =>
+      createGrowerDraftCard(variables.lotId, variables.payload),
+    "Đã gửi phiếu nháp cho KCS",
+    "Không thể gửi phiếu nháp",
+  );
 }
 
 // Chung tiền tố "demands" với cổng nhà máy để thao tác bên đó làm mới cả danh sách này.

@@ -101,6 +101,7 @@ function CardPanel({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <GradingCardStatusBadge status={card.status} revision={card.revision} />
         <span className="text-xs text-muted-foreground tabular-nums">
+          {card.drafted_by_role === "grower" ? "Vựa/HTX lập nháp · " : ""}
           Cập nhật {formatDateTimeVi(card.created_at)}
         </span>
       </div>
@@ -227,6 +228,12 @@ function CardPanel({
         <h3 className="text-sm font-bold text-heading">
           Tương thích tiêu chuẩn nhà máy
         </h3>
+        {card.factory_spec_evaluation.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-border p-2.5 text-xs text-muted-foreground">
+            Chưa có kết luận theo dây chuyền. Lập phiếu nháp mới nếu KCS cần ghi
+            kết luận.
+          </p>
+        ) : null}
         <ul className="space-y-1.5">
           {card.factory_spec_evaluation.map((spec, idx) => (
             <li
@@ -249,7 +256,12 @@ function CardPanel({
 
       <Separator />
 
-      {card.status === "draft" ? (
+      {card.status === "draft" && card.drafted_by_role === "grower" ? (
+        <p className="rounded-lg border border-dashed border-border p-2.5 text-xs text-muted-foreground">
+          Phiếu nháp của vựa chỉ để tham khảo, không ký được. KCS lập phiếu mới
+          rồi ký phiếu đó.
+        </p>
+      ) : card.status === "draft" ? (
         <section aria-label="Ký xác nhận phiếu" className="space-y-2.5">
           <div className="space-y-1.5">
             <Label htmlFor="qa-reviewer-name">Người kiểm định QA ký số</Label>

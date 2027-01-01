@@ -81,13 +81,14 @@ export const SPEC_STATUS_LABELS: Record<SpecEvaluationStatus, string> = {
   ineligible: "Không đạt",
 };
 
-export const sourceTypeSchema = z.enum(["ai_vision", "instrument", "qa"]);
+export const sourceTypeSchema = z.enum(["ai_vision", "instrument", "qa", "grower"]);
 export type SourceType = z.infer<typeof sourceTypeSchema>;
 
 export const SOURCE_TYPE_LABELS: Record<SourceType, string> = {
   ai_vision: "AI Vision",
   instrument: "Thiết bị đo",
   qa: "Kiểm định QA",
+  grower: "Vựa/HTX tự khai",
 };
 
 export const visualAssessmentSchema = z
@@ -140,6 +141,7 @@ export const gradingCardReadSchema = z.object({
   lot_id: z.string().optional(),
   revision: z.number().int().positive(),
   status: gradingCardStatusSchema,
+  drafted_by_role: z.string().nullable().optional(),
   crates_sampled: z.number().int().nonnegative(),
   fruits_inspected: z.number().int().nonnegative(),
   low_sample_power: z.boolean(),

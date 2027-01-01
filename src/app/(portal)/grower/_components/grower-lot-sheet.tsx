@@ -124,6 +124,7 @@ export function GrowerLotDetailContent({ lotId }: { lotId: string }) {
         ) : (
           <div className="space-y-2.5">
             <p className="text-xs text-muted-foreground tabular-nums">
+              {card.drafted_by_role === "grower" ? "Vựa/HTX lập nháp. " : ""}
               Mẫu đã kiểm: {card.fruits_inspected}/60 quả ({card.crates_sampled}{" "}
               sọt)
             </p>

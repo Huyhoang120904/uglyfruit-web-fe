@@ -50,3 +50,16 @@ export interface UpdateLotPayload {
   crates_total?: number;
   notes?: string | null;
 }
+
+export interface GrowerDraftCardPayload {
+  crates_sampled: number;
+  fruits_inspected: number;
+  visual_assessment: Record<string, unknown>;
+  physical_measurements: {
+    metric: string;
+    value: number;
+    unit: string;
+    source_type: "instrument";
+    sample_count: number;
+  }[];
+}

@@ -6,6 +6,7 @@ import {
   paginatedLotsSchema,
   type CreateLotPayload,
   type Cultivar,
+  type GrowerDraftCardPayload,
   type LotDetailRead,
   type LotRead,
   type LotStatus,
@@ -90,6 +91,16 @@ export async function cancelGrowerLot(lotId: string): Promise<LotDetailRead> {
     `/lots/${encodeURIComponent(lotId)}/cancel`,
   );
   return lotDetailReadSchema.parse(raw);
+}
+
+export async function createGrowerDraftCard(
+  lotId: string,
+  payload: GrowerDraftCardPayload,
+): Promise<void> {
+  await fetchClient.post<unknown>(
+    `/lots/${encodeURIComponent(lotId)}/grading-cards`,
+    payload,
+  );
 }
 
 export const OPEN_DEMAND_PAGE_SIZE = 20;
