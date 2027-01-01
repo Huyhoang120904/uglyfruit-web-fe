@@ -52,7 +52,7 @@ interface RiskItem {
 
 const WORKSPACE_LAUNCHERS = [
   {
-    href: "/factory/demands",
+    href: "/factory/demands/preview",
     title: "Nhu cầu & Smart Match",
     desc: "Phân bổ nguyên lô, chốt ACID và xem tiêu chuẩn °Brix nhà máy.",
     Icon: Factory,

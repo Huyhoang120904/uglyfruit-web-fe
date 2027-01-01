@@ -6,8 +6,12 @@ import {
   createGrowerLot,
   fetchGrowerLotDetail,
   fetchGrowerLots,
+  fetchOpenDemands,
 } from "@/app/(portal)/grower/_api";
-import type { CreateLotPayload } from "@/app/(portal)/grower/_schemas";
+import type {
+  CreateLotPayload,
+  Cultivar,
+} from "@/app/(portal)/grower/_schemas";
 
 export const growerKeys = {
   all: ["lots"] as const,
@@ -49,5 +53,13 @@ export function useCreateGrowerLot() {
             : "Vui lòng kiểm tra quyền tài khoản và dữ liệu nhập.",
       });
     },
+  });
+}
+
+// Chung tiền tố "demands" với cổng nhà máy để thao tác bên đó làm mới cả danh sách này.
+export function useOpenDemands(page: number, cultivar: Cultivar | "") {
+  return useQuery({
+    queryKey: ["demands", "open", { page, cultivar }] as const,
+    queryFn: ({ signal }) => fetchOpenDemands(page, cultivar, signal),
   });
 }

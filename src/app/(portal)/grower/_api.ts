@@ -2,10 +2,13 @@ import { fetchClient } from "@/lib/fetch-client";
 import {
   lotDetailReadSchema,
   lotReadSchema,
+  paginatedDemandsSchema,
   paginatedLotsSchema,
   type CreateLotPayload,
+  type Cultivar,
   type LotDetailRead,
   type LotRead,
+  type PaginatedDemands,
   type PaginatedLots,
 } from "@/app/(portal)/grower/_schemas";
 
@@ -41,4 +44,24 @@ export async function createGrowerLot(
 ): Promise<LotRead> {
   const raw = await fetchClient.post<unknown>("/lots", payload);
   return lotReadSchema.parse(raw);
+}
+
+export const OPEN_DEMAND_PAGE_SIZE = 20;
+
+export async function fetchOpenDemands(
+  page: number,
+  cultivar: Cultivar | "",
+  signal?: AbortSignal,
+): Promise<PaginatedDemands> {
+  const raw = await fetchClient.get<unknown>("/demands", {
+    query: {
+      status: "open",
+      cultivar: cultivar || undefined,
+      page,
+      page_size: OPEN_DEMAND_PAGE_SIZE,
+    },
+    signal,
+    cache: "no-store",
+  });
+  return paginatedDemandsSchema.parse(raw);
 }

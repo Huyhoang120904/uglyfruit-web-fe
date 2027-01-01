@@ -12,6 +12,12 @@ export {
   type PaginatedLots,
 } from "@/lib/lot-contract";
 
+export {
+  paginatedDemandsSchema,
+  type DemandRead,
+  type PaginatedDemands,
+} from "@/lib/demand-contract";
+
 export interface CreateLotPayload {
   draft_id: string;
   cultivar: "xoai_keo" | "xoai_dai_loan";
