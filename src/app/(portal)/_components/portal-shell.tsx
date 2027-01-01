@@ -541,7 +541,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col has-data-full-bleed:max-w-none gap-4 px-4 py-4 sm:px-5 lg:px-6"
+          className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-4 px-4 py-4 sm:px-5 lg:px-6"
         >
           {roleHint ? (
             <p

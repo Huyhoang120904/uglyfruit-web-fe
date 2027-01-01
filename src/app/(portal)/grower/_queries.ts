@@ -24,6 +24,7 @@ import type {
   GrowerDraftCardPayload,
   UpdateLotPayload,
 } from "@/app/(portal)/grower/_schemas";
+import { invalidateOfferFlow } from "@/components/offers/offer-queries";
 import { describeApiError, isStaleResourceError } from "@/lib/api-error";
 
 export const growerKeys = {
@@ -63,7 +64,7 @@ export function useCreateGrowerLot() {
   return useMutation({
     mutationFn: (payload: CreateLotPayload) => createGrowerLot(payload),
     onSuccess: (created) => {
-      void queryClient.invalidateQueries({ queryKey: growerKeys.all });
+      void invalidateOfferFlow(queryClient);
       toast.success(`Đã tạo lô ${created.lot_code}`, {
         description: "Lô đã được ghi nhận và chuyển sang danh sách chờ kiểm định.",
       });
@@ -85,8 +86,8 @@ function useLotChange<TVariables>(
   errorTitle: string,
 ) {
   const queryClient = useQueryClient();
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: growerKeys.all });
+  // Sửa hoặc huỷ lô cũng đổi đề nghị và lô phù hợp.
+  const refresh = () => invalidateOfferFlow(queryClient);
 
   return useMutation({
     mutationFn,

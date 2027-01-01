@@ -1,7 +1,10 @@
-"use client";
+import type { Metadata } from "next";
+import { OffersView } from "@/components/offers/offers-view";
 
-import { GrowerOffersView } from "@/app/(portal)/grower/_components/grower-offers-view";
+export const metadata: Metadata = {
+  title: "Chào giá nguyên lô",
+};
 
 export default function GrowerOffersPage() {
-  return <GrowerOffersView />;
+  return <OffersView side="grower" />;
 }

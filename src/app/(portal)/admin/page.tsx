@@ -52,16 +52,16 @@ interface RiskItem {
 
 const WORKSPACE_LAUNCHERS = [
   {
-    href: "/factory/demands/preview",
-    title: "Nhu cầu & Smart Match",
-    desc: "Phân bổ nguyên lô, chốt ACID và xem tiêu chuẩn °Brix nhà máy.",
+    href: "/factory/demands",
+    title: "Nhu cầu thu mua",
+    desc: "Xem nhu cầu, khối lượng đã chốt và các lô phù hợp.",
     Icon: Factory,
     tag: "Nhà máy",
   },
   {
     href: "/grower/offers",
     title: "Chào giá nguyên lô",
-    desc: "Phản hồi đề xuất thu mua và xem chênh lệch cước ghép / lẻ.",
+    desc: "Xem lời mời, lời chào và các lô đã chốt.",
     Icon: Sprout,
     tag: "HTX / Vựa",
   },

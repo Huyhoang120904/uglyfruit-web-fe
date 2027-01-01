@@ -21,6 +21,7 @@ import type {
   CreateDemandPayload,
   UpdateDemandPayload,
 } from "@/app/(portal)/factory/_schemas";
+import { invalidateOfferFlow } from "@/components/offers/offer-queries";
 import { describeApiError, isStaleResourceError } from "@/lib/api-error";
 
 export const factoryKeys = {
@@ -92,7 +93,7 @@ function handleDemandError(
 ) {
   toast.error(title, { description: describeApiError(error) });
   if (isStaleResourceError(error)) {
-    void queryClient.invalidateQueries({ queryKey: demandKeys.all });
+    void invalidateOfferFlow(queryClient);
   }
 }
 
@@ -119,7 +120,8 @@ export function useUpdateDemand() {
       payload: UpdateDemandPayload;
     }) => updateDemand(variables.demandId, variables.payload),
     onSuccess: (updated) => {
-      void queryClient.invalidateQueries({ queryKey: demandKeys.all });
+      // Sửa điều kiện nhu cầu có thể huỷ đề nghị đang chờ.
+      void invalidateOfferFlow(queryClient);
       toast.success(`Đã cập nhật nhu cầu ${updated.demand_code}`);
     },
     onError: (error) =>
@@ -134,7 +136,7 @@ export function useChangeDemandStatus() {
     mutationFn: (variables: { demandId: string; action: "close" | "cancel" }) =>
       changeDemandStatus(variables.demandId, variables.action),
     onSuccess: (updated) => {
-      void queryClient.invalidateQueries({ queryKey: demandKeys.all });
+      void invalidateOfferFlow(queryClient);
       toast.success(
         updated.status === "cancelled"
           ? `Đã huỷ nhu cầu ${updated.demand_code}`

@@ -72,8 +72,6 @@ export const WORKSPACES: Record<WorkspaceKey, WorkspaceDefinition> = {
         href: "/grower/offers",
         label: "Chào giá nguyên lô",
         Icon: Tag,
-        isPreview: true,
-        badge: { text: "2", tone: "emerald" },
       },
       {
         href: "/grower/calendar",
@@ -129,10 +127,8 @@ export const WORKSPACES: Record<WorkspaceKey, WorkspaceDefinition> = {
       },
       {
         href: "/factory/offers",
-        label: "Chào giá chờ chốt",
+        label: "Chào giá nguyên lô",
         Icon: Handshake,
-        isPreview: true,
-        badge: { text: "2", tone: "neutral" },
       },
       {
         href: "/factory/inbound",
@@ -311,8 +307,8 @@ const PAGE_META_MAP: Record<string, { section: string; title: string }> = {
     title: "Nhu cầu nhà máy đang mở",
   },
   "/grower/offers": {
-    section: "Chào giá nguyên lô",
-    title: "LOT-DN-04 · 540 kg · Xoài Keo",
+    section: "Điểm gom · HTX",
+    title: "Chào giá nguyên lô",
   },
   "/grower/calendar": {
     section: "Điểm gom · HTX",
@@ -331,17 +327,13 @@ const PAGE_META_MAP: Record<string, { section: string; title: string }> = {
     section: "Nhà máy · Thu mua",
     title: "Nhu cầu thu mua",
   },
-  "/factory/demands/preview": {
-    section: "Nhu cầu thu mua",
-    title: "DM-DN-108 · Smart Match",
-  },
   "/factory/specs": {
     section: "Nhà máy · Thu mua",
     title: "Tiêu chuẩn chế biến",
   },
   "/factory/offers": {
     section: "Nhà máy · Thu mua",
-    title: "Chào giá nguyên lô chờ chốt",
+    title: "Chào giá nguyên lô",
   },
   "/factory/inbound": {
     section: "Nhà máy · Thu mua",

@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, Loader2, Plus } from "lucide-react";
+import { Loader2, Plus } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -29,6 +28,7 @@ import {
   type DemandRead,
 } from "@/app/(portal)/factory/_schemas";
 import { DemandFormDialog } from "@/app/(portal)/factory/_components/demand-form-dialog";
+import { MatchingLotsSheet } from "@/app/(portal)/factory/_components/matching-lots-sheet";
 
 type StatusAction = "close" | "cancel";
 
@@ -39,13 +39,13 @@ const ACTION_COPY: Record<
   close: {
     title: "Đóng nhu cầu",
     description:
-      "Nhà vườn sẽ không còn thấy nhu cầu này. Không thể mở lại sau khi đóng.",
+      "Nhà vườn sẽ không còn thấy nhu cầu này, các lời mời và lời chào đang chờ tự huỷ. Lô đã chốt vẫn giữ nguyên. Không thể mở lại sau khi đóng.",
     confirm: "Đóng nhu cầu",
   },
   cancel: {
     title: "Huỷ nhu cầu",
     description:
-      "Dùng khi xưởng không thu mua nữa. Nhà vườn sẽ không còn thấy nhu cầu này và không thể mở lại.",
+      "Dùng khi xưởng không thu mua nữa. Các lời mời và lời chào đang chờ tự huỷ, không thể mở lại. Nhu cầu đã có lô chốt thì chỉ đóng được, không huỷ được.",
     confirm: "Huỷ nhu cầu",
   },
 };
@@ -67,6 +67,11 @@ export function DemandBoard() {
     demand: DemandRead | null;
     action: StatusAction;
   }>({ open: false, demand: null, action: "close" });
+
+  const [matching, setMatching] = useState<{
+    open: boolean;
+    demand: DemandRead | null;
+  }>({ open: false, demand: null });
 
   const demandsQuery = useFactoryDemands(filters);
   const statusMutation = useChangeDemandStatus();
@@ -101,18 +106,9 @@ export function DemandBoard() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0 space-y-0.5">
-          <p className="text-[13px] text-muted-foreground">
-            Chức năng gợi ý lô cho nhu cầu chưa được kết nối.
-          </p>
-          <Link
-            href="/factory/demands/preview"
-            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-          >
-            <span>Xem bản mô phỏng</span>
-            <ArrowRight className="size-3" aria-hidden="true" />
-          </Link>
-        </div>
+        <p className="min-w-0 text-[13px] text-muted-foreground">
+          Theo dõi khối lượng đã chốt và mời nhà vườn có lô phù hợp.
+        </p>
         {createButton}
       </div>
 
@@ -173,6 +169,16 @@ export function DemandBoard() {
                 actions={
                   demand.status === "open" ? (
                     <>
+                      {demand.is_expired ? null : (
+                        <Button
+                          type="button"
+                          className="order-last"
+                          aria-label={`Lô phù hợp cho nhu cầu ${demand.demand_code}`}
+                          onClick={() => setMatching({ open: true, demand })}
+                        >
+                          Lô phù hợp
+                        </Button>
+                      )}
                       <Button
                         type="button"
                         variant="outline"
@@ -226,6 +232,12 @@ export function DemandBoard() {
           onPageChange={(page) => setFilters({ ...filters, page })}
         />
       ) : null}
+
+      <MatchingLotsSheet
+        open={matching.open}
+        demand={matching.demand}
+        onClose={() => setMatching((current) => ({ ...current, open: false }))}
+      />
 
       <DemandFormDialog
         open={form.open}

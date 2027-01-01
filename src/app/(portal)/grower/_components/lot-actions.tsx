@@ -219,8 +219,8 @@ function CancelLotDialog({ lot }: { lot: LotRead }) {
             Huỷ lô {lot.lot_code}?
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Nhà máy sẽ không còn thấy lô này và không thể mở lại. Lịch sử kiểm
-            định vẫn được giữ.
+            Nhà máy sẽ không còn thấy lô này và không thể mở lại. Các lời mời và
+            lời chào đang chờ của lô tự huỷ. Lịch sử kiểm định vẫn được giữ.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-2">
