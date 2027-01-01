@@ -1,3 +1,5 @@
+import { formatDateOnly } from "@/lib/vn-time";
+
 const numberFormatter = new Intl.NumberFormat("vi-VN", {
   maximumFractionDigits: 0,
 });
@@ -55,6 +57,8 @@ export function formatFirmness(value: number | null | undefined): string {
 
 export function formatDateVi(isoDate: string | null | undefined): string {
   if (!isoDate) return "—";
+  // Ngày không kèm giờ mà qua Date sẽ lệch một ngày ở múi giờ phía tây.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return formatDateOnly(isoDate);
   const parsed = new Date(isoDate);
   if (Number.isNaN(parsed.getTime())) return isoDate;
   return dateFormatter.format(parsed);

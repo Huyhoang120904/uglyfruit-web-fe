@@ -23,6 +23,14 @@ export const CULTIVAR_LABELS: Record<Cultivar, string> = {
   xoai_dai_loan: "Xoài Đài Loan",
 };
 
+export const ripenessSchema = z.enum(["soft_ripe", "firm"]);
+export type Ripeness = z.infer<typeof ripenessSchema>;
+
+export const RIPENESS_LABELS: Record<Ripeness, string> = {
+  soft_ripe: "Chín mềm",
+  firm: "Hườm, cứng",
+};
+
 export const lotStatusSchema = z.enum([
   "draft",
   "syncing",
