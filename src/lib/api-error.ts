@@ -24,3 +24,8 @@ export function isStaleResourceError(error: unknown): boolean {
     (error.status === 409 || error.status === 404)
   );
 }
+
+/** Yêu cầu quá thời gian chờ phản hồi; máy chủ có thể đã xử lý xong. */
+export function isRequestTimeoutError(error: unknown): boolean {
+  return error instanceof ApiProblemError && error.code === "REQUEST_TIMEOUT";
+}
