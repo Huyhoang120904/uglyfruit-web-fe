@@ -41,21 +41,6 @@ export interface MockProcessorSpec {
   updatedAt: string;
 }
 
-export interface MockInboundTruck {
-  id: string;
-  tripCode: string;
-  plateNumber: string;
-  carrierName: string;
-  eta: string;
-  dock: string;
-  lotCodes: string[];
-  cratesLoaded: number;
-  crateLimit: number;
-  totalKg: number;
-  status: "approaching" | "at_gate" | "unloading" | "blocked";
-  note: string;
-}
-
 export interface MockFactorySettlement {
   id: string;
   period: string;
@@ -420,51 +405,6 @@ export const MOCK_SPECS: MockProcessorSpec[] = [
     crateExchangeAvailable: null,
     active: true,
     updatedAt: "24/12/2026",
-  },
-];
-
-export const MOCK_INBOUND_TRUCKS: MockInboundTruck[] = [
-  {
-    id: "in-1",
-    tripCode: "TRIP-2612-01",
-    plateNumber: "60H-148.22",
-    carrierName: "Vận tải Đông Nam",
-    eta: "08:45",
-    dock: "Cổng cân 1",
-    lotCodes: ["LOT-DN-04", "LOT-DN-07", "LOT-DN-12"],
-    cratesLoaded: 76,
-    crateLimit: 84,
-    totalKg: 1520,
-    status: "approaching",
-    note: "Đúng tải 3 tầng sọt chín mềm (76/84).",
-  },
-  {
-    id: "in-2",
-    tripCode: "TRIP-2612-03",
-    plateNumber: "63C-092.41",
-    carrierName: "Đội xe Tiền Giang",
-    eta: "09:10",
-    dock: "Cổng cân 2",
-    lotCodes: ["LOT-TG-02"],
-    cratesLoaded: 68,
-    crateLimit: 112,
-    totalKg: 1360,
-    status: "at_gate",
-    note: "Đang chờ KCS cổng quét QR chuyến.",
-  },
-  {
-    id: "in-3",
-    tripCode: "TRIP-2612-02",
-    plateNumber: "60C-331.05",
-    carrierName: "Vận tải Đông Nam",
-    eta: "Tạm khóa",
-    dock: "Chưa phân cổng",
-    lotCodes: ["LOT-DN-09", "LOT-DN-11"],
-    cratesLoaded: 85,
-    crateLimit: 84,
-    totalKg: 1700,
-    status: "blocked",
-    note: "Vượt giới hạn 84 sọt chín mềm (85/84) — khóa xuất bến.",
   },
 ];
 

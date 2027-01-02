@@ -132,7 +132,6 @@ export const WORKSPACES: Record<WorkspaceKey, WorkspaceDefinition> = {
         href: "/factory/inbound",
         label: "Lịch xe về cổng",
         Icon: Truck,
-        isPreview: true,
       },
       {
         href: "/factory/settlement",
