@@ -7,25 +7,51 @@ import { DemandCard, DemandPager } from "@/components/demand-card";
 import { FilterSelect } from "@/components/filter-select";
 import { EmptyState } from "@/components/empty-state";
 import { InlineAlert } from "@/components/inline-alert";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/animate-ui/components/radix/dialog";
+import { LotMatchList } from "@/components/offers/lot-match-list";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { describeApiError } from "@/lib/api-error";
-import { CULTIVAR_LABELS, type Cultivar } from "@/app/(portal)/grower/_schemas";
+import { canRoleSendOffer } from "@/lib/roles";
+import { useCurrentUser } from "@/app/(auth)/_queries";
+import {
+  CULTIVAR_LABELS,
+  type Cultivar,
+  type DemandRead,
+} from "@/app/(portal)/grower/_schemas";
 import { OPEN_DEMAND_PAGE_SIZE } from "@/app/(portal)/grower/_api";
 import { useOpenDemands } from "@/app/(portal)/grower/_queries";
 
 export function OpenDemands() {
   const [page, setPage] = useState(1);
   const [cultivar, setCultivar] = useState<Cultivar | "">("");
+  const [offering, setOffering] = useState<{
+    open: boolean;
+    demand: DemandRead | null;
+  }>({ open: false, demand: null });
+  const { data: user } = useCurrentUser();
   const demandsQuery = useOpenDemands(page, cultivar);
   const demands = demandsQuery.data?.items ?? [];
+  const offerLabel = canRoleSendOffer(user?.role, "grower")
+    ? "Chào lô"
+    : "Xem lô phù hợp";
+
+  function closeOffering() {
+    setOffering((current) => ({ ...current, open: false }));
+  }
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-[13px] text-muted-foreground">
-          Các nhu cầu nhà máy đang mở, ngày nhận gần nhất xếp trước. Chưa hỗ trợ
-          nhận hay từ chối trên hệ thống.
+          Các nhu cầu nhà máy đang mở, ngày nhận gần nhất xếp trước. Chào nguyên
+          lô, xưởng là bên chốt cuối cùng.
         </p>
         <Button
           asChild
@@ -82,7 +108,20 @@ export function OpenDemands() {
         <ul className="grid gap-3 lg:grid-cols-2">
           {demands.map((demand) => (
             <li key={demand.id} className="flex min-w-0 *:w-full">
-              <DemandCard demand={demand} />
+              <DemandCard
+                demand={demand}
+                actions={
+                  demand.status === "open" && !demand.is_expired ? (
+                    <Button
+                      type="button"
+                      aria-label={`${offerLabel} cho nhu cầu ${demand.demand_code}`}
+                      onClick={() => setOffering({ open: true, demand })}
+                    >
+                      {offerLabel}
+                    </Button>
+                  ) : null
+                }
+              />
             </li>
           ))}
         </ul>
@@ -96,6 +135,28 @@ export function OpenDemands() {
           onPageChange={setPage}
         />
       ) : null}
+
+      <Dialog
+        open={offering.open}
+        onOpenChange={(open) => !open && closeOffering()}
+      >
+        <DialogContent className="max-h-[90dvh] max-w-lg overflow-y-auto rounded-xl border border-border bg-card p-5">
+          {offering.demand ? (
+            <>
+              <DialogHeader className="px-6">
+                <DialogTitle className="font-heading text-base font-semibold text-heading">
+                  Lô phù hợp cho {offering.demand.demand_code}
+                </DialogTitle>
+                <DialogDescription className="text-xs">
+                  {offering.demand.factory_name} lấy nguyên lô theo giá của nhu
+                  cầu. Gửi chào xong, xưởng là bên chốt.
+                </DialogDescription>
+              </DialogHeader>
+              <LotMatchList demand={offering.demand} side="grower" />
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

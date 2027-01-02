@@ -13,7 +13,6 @@ import {
   fetchDemandFactoryOptions,
   fetchFactoryDemands,
   fetchFactoryLots,
-  reserveLotWeight,
   updateDemand,
   type DemandFilters,
 } from "@/app/(portal)/factory/_api";
@@ -21,6 +20,7 @@ import type {
   CreateDemandPayload,
   UpdateDemandPayload,
 } from "@/app/(portal)/factory/_schemas";
+import { invalidateOfferFlow } from "@/components/offers/offer-queries";
 import { describeApiError, isStaleResourceError } from "@/lib/api-error";
 
 export const factoryKeys = {
@@ -32,32 +32,6 @@ export function useFactoryLots() {
   return useQuery({
     queryKey: factoryKeys.list(),
     queryFn: ({ signal }) => fetchFactoryLots(signal),
-  });
-}
-
-export function useReserveLotWeight() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (variables: { lotId: string; weightKg: number }) =>
-      reserveLotWeight(variables.lotId, variables.weightKg),
-    onSuccess: (updated, variables) => {
-      void queryClient.invalidateQueries({ queryKey: factoryKeys.all });
-      toast.success(
-        `Đã giữ chỗ ${variables.weightKg.toLocaleString("vi-VN")} kg từ ${updated.lot_code}`,
-        {
-          description: `Khối lượng còn khả dụng: ${updated.available_weight_kg.toLocaleString("vi-VN")} kg.`,
-        },
-      );
-    },
-    onError: (error) => {
-      toast.error("Không thể giữ chỗ khối lượng", {
-        description:
-          error instanceof Error
-            ? error.message
-            : "Vui lòng kiểm tra số kg còn khả dụng hoặc quyền tài khoản.",
-      });
-    },
   });
 }
 
@@ -92,7 +66,7 @@ function handleDemandError(
 ) {
   toast.error(title, { description: describeApiError(error) });
   if (isStaleResourceError(error)) {
-    void queryClient.invalidateQueries({ queryKey: demandKeys.all });
+    void invalidateOfferFlow(queryClient);
   }
 }
 
@@ -119,7 +93,8 @@ export function useUpdateDemand() {
       payload: UpdateDemandPayload;
     }) => updateDemand(variables.demandId, variables.payload),
     onSuccess: (updated) => {
-      void queryClient.invalidateQueries({ queryKey: demandKeys.all });
+      // Sửa điều kiện nhu cầu có thể huỷ đề nghị đang chờ.
+      void invalidateOfferFlow(queryClient);
       toast.success(`Đã cập nhật nhu cầu ${updated.demand_code}`);
     },
     onError: (error) =>
@@ -134,7 +109,7 @@ export function useChangeDemandStatus() {
     mutationFn: (variables: { demandId: string; action: "close" | "cancel" }) =>
       changeDemandStatus(variables.demandId, variables.action),
     onSuccess: (updated) => {
-      void queryClient.invalidateQueries({ queryKey: demandKeys.all });
+      void invalidateOfferFlow(queryClient);
       toast.success(
         updated.status === "cancelled"
           ? `Đã huỷ nhu cầu ${updated.demand_code}`

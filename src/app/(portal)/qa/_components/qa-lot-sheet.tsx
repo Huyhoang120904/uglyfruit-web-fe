@@ -141,6 +141,13 @@ function CardPanel({
         )}
       </section>
 
+      <p className="text-xs">
+        <span className="text-muted-foreground">Xưởng: </span>
+        <span className="font-medium text-heading">
+          {card.factory_name ?? "Chưa gắn xưởng (không tính cho chào lô)"}
+        </span>
+      </p>
+
       {card.visual_assessment ? (() => {
         const defectPct =
           card.visual_assessment.surface_defect_pct ??
@@ -329,9 +336,11 @@ function CardPanel({
 
 export function QALotSheet({
   lotId,
+  defaultFactoryId,
   onClose,
 }: {
   lotId: string | null;
+  defaultFactoryId?: string | null;
   onClose: () => void;
 }) {
   const [showDraftForm, setShowDraftForm] = useState(false);
@@ -464,6 +473,7 @@ export function QALotSheet({
                   <CreateDraftCardForm
                     lotId={lot.id}
                     cratesTotal={lot.crates_total}
+                    defaultFactoryId={defaultFactoryId}
                     onCreated={() => setShowDraftForm(false)}
                   />
                 ) : null}
@@ -485,6 +495,7 @@ export function QALotSheet({
                   <CreateDraftCardForm
                     lotId={lot.id}
                     cratesTotal={lot.crates_total}
+                    defaultFactoryId={defaultFactoryId}
                     onCreated={() => setShowDraftForm(false)}
                   />
                 ) : null}
@@ -524,6 +535,7 @@ export function QALotSheet({
                   <CreateDraftCardForm
                     lotId={lot.id}
                     cratesTotal={lot.crates_total}
+                    defaultFactoryId={defaultFactoryId}
                     onCreated={() => setShowDraftForm(false)}
                   />
                 ) : null}

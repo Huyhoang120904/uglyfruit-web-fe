@@ -4,12 +4,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   createQAGradingCardDraft,
+  fetchQAFactoryOptions,
   fetchQALotDetail,
   fetchQALots,
   signQAGradingCard,
   type QALotQueryParams,
 } from "@/app/(portal)/qa/_api";
 import type { CreateGradingCardDraftPayload } from "@/app/(portal)/qa/_schemas";
+import { invalidateOfferFlow } from "@/components/offers/offer-queries";
+import { describeApiError, isStaleResourceError } from "@/lib/api-error";
 
 export const qaKeys = {
   all: ["lots"] as const,
@@ -33,6 +36,13 @@ export function useQALotDetail(lotId: string | null) {
   });
 }
 
+export function useQAFactoryOptions() {
+  return useQuery({
+    queryKey: ["demands", "qa-factory-options"] as const,
+    queryFn: ({ signal }) => fetchQAFactoryOptions(signal),
+  });
+}
+
 export function useCreateQADraftCard() {
   const queryClient = useQueryClient();
 
@@ -41,11 +51,8 @@ export function useCreateQADraftCard() {
       lotId: string;
       payload: CreateGradingCardDraftPayload;
     }) => createQAGradingCardDraft(variables.lotId, variables.payload),
-    onSuccess: (created, variables) => {
-      void queryClient.invalidateQueries({ queryKey: qaKeys.all });
-      void queryClient.invalidateQueries({
-        queryKey: qaKeys.detail(variables.lotId),
-      });
+    onSuccess: (created) => {
+      void invalidateOfferFlow(queryClient);
       toast.success(`Đã lập phiếu nháp r${created.revision}`, {
         description: created.low_sample_power
           ? "Lưu ý: Cỡ mẫu thấp hơn khuyến nghị Wilson n ≥ 48."
@@ -54,11 +61,9 @@ export function useCreateQADraftCard() {
     },
     onError: (error) => {
       toast.error("Không thể lập phiếu nháp", {
-        description:
-          error instanceof Error
-            ? error.message
-            : "Vui lòng kiểm tra quyền QA/Admin và dữ liệu nhập.",
+        description: describeApiError(error),
       });
+      if (isStaleResourceError(error)) void invalidateOfferFlow(queryClient);
     },
   });
 }
@@ -78,10 +83,8 @@ export function useSignQAGradingCard() {
         variables.reviewerName,
       ),
     onSuccess: (signed, variables) => {
-      void queryClient.invalidateQueries({ queryKey: qaKeys.all });
-      void queryClient.invalidateQueries({
-        queryKey: qaKeys.detail(variables.lotId),
-      });
+      // Phiếu ký đổi kết luận chất lượng của các đề nghị đang mở.
+      void invalidateOfferFlow(queryClient);
       toast.success(`Đã ký xác nhận phiếu r${variables.revision}`, {
         description: signed.card_sha256
           ? `SHA-256: ${signed.card_sha256.slice(0, 12)}…`
@@ -90,11 +93,9 @@ export function useSignQAGradingCard() {
     },
     onError: (error) => {
       toast.error("Ký phiếu phân loại thất bại", {
-        description:
-          error instanceof Error
-            ? error.message
-            : "Phiếu có thể đã được ký trước đó.",
+        description: describeApiError(error),
       });
+      if (isStaleResourceError(error)) void invalidateOfferFlow(queryClient);
     },
   });
 }

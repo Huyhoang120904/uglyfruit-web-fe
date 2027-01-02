@@ -16,7 +16,7 @@ Nền tảng web B2B 3-trong-1 hợp nhất Trang chủ giới thiệu (`/`), C�
 | Email | Vai trò | Cổng mặc định | Quyền chính |
 | --- | --- | --- | --- |
 | `grower@uglyfruit.vn` | `grower` | `/grower` | Khai báo lô đầu vào (`draft_id` idempotent) |
-| `factory@uglyfruit.vn` | `buyer` | `/factory` | Xem spec & giữ chỗ kg (`SELECT ... FOR UPDATE`) |
+| `factory@uglyfruit.vn` | `buyer` | `/factory` | Đăng nhu cầu, mời chào & chốt nguyên lô |
 | `qa@uglyfruit.vn` | `qa_reviewer` | `/qa` | Lập phiếu nháp & ký số SHA-256 |
 | `admin@uglyfruit.vn` | `admin` | `/qa` | Toàn quyền cả 3 cổng |
 

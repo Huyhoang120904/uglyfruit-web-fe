@@ -7,7 +7,6 @@ import {
   Clock,
   Factory,
   MapPin,
-  PackagePlus,
   Search,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,16 +27,10 @@ import { InlineAlert } from "@/components/inline-alert";
 import { KpiStrip } from "@/components/kpi-strip";
 import { LotStatusBadge, StatusDot } from "@/components/status-badges";
 import { formatDateVi, formatKg } from "@/lib/format";
-import { canRoleReserveLot } from "@/lib/roles";
 import { cn } from "@/lib/utils";
-import { useCurrentUser } from "@/app/(auth)/_queries";
 import { useOnboardingStatus } from "@/app/(onboarding)/_queries";
-import {
-  CULTIVAR_LABELS,
-  type LotRead,
-} from "@/app/(portal)/factory/_schemas";
+import { CULTIVAR_LABELS } from "@/app/(portal)/factory/_schemas";
 import { useFactoryLots } from "@/app/(portal)/factory/_queries";
-import { ReserveLotDialog } from "@/app/(portal)/factory/_components/reserve-lot-dialog";
 
 const PROCESS_LABELS: Record<string, string> = {
   puree: "Puree",
@@ -55,9 +48,7 @@ export function FactoryPortal() {
   const [cultivarFilter, setCultivarFilter] = useState<CultivarFilter>("all");
   const [availabilityFilter, setAvailabilityFilter] =
     useState<AvailabilityFilter>("available");
-  const [reserveTarget, setReserveTarget] = useState<LotRead | null>(null);
 
-  const { data: user } = useCurrentUser();
   const onboardingQuery = useOnboardingStatus();
   const lotsQuery = useFactoryLots();
 
@@ -65,7 +56,6 @@ export function FactoryPortal() {
     () => lotsQuery.data?.items ?? [],
     [lotsQuery.data?.items],
   );
-  const canReserve = canRoleReserveLot(user?.role);
 
   function resetFilters() {
     setSearch("");
@@ -103,7 +93,7 @@ export function FactoryPortal() {
       (sum, lot) => sum + lot.declared_weight_kg,
       0,
     );
-    const reservedKg = allItems.reduce(
+    const allocatedKg = allItems.reduce(
       (sum, lot) =>
         sum + Math.max(0, lot.declared_weight_kg - lot.available_weight_kg),
       0,
@@ -112,9 +102,9 @@ export function FactoryPortal() {
       totalDeclaredKg > 0
         ? Math.min(100, Math.round((availableTotalKg / totalDeclaredKg) * 100))
         : 0;
-    const reservedPct =
+    const allocatedPct =
       totalDeclaredKg > 0
-        ? Math.min(100, Math.round((reservedKg / totalDeclaredKg) * 100))
+        ? Math.min(100, Math.round((allocatedKg / totalDeclaredKg) * 100))
         : 0;
     const xoaiKeoAvailableKg = availableLots
       .filter((lot) => lot.cultivar === "xoai_keo")
@@ -139,8 +129,8 @@ export function FactoryPortal() {
       availableTotalKg,
       availablePct,
       totalDeclaredKg,
-      reservedKg,
-      reservedPct,
+      allocatedKg,
+      allocatedPct,
       xoaiKeoAvailableKg,
       xoaiKeoPct,
       xoaiDaiLoanAvailableKg,
@@ -181,8 +171,8 @@ export function FactoryPortal() {
               hint: `${stats.availablePct}% tổng khai báo`,
             },
             {
-              label: "Đã giữ chỗ",
-              value: formatKg(stats.reservedKg),
+              label: "Đã phân bổ",
+              value: formatKg(stats.allocatedKg),
               hint: "Từ các lô đã khai báo",
             },
             {
@@ -195,6 +185,17 @@ export function FactoryPortal() {
             },
           ]}
         />
+
+        <p className="text-[13px] text-muted-foreground">
+          Muốn lấy một lô, mở{" "}
+          <Link
+            href="/factory/demands"
+            className="font-medium text-primary hover:underline"
+          >
+            Nhu cầu thu mua
+          </Link>{" "}
+          và bấm “Lô phù hợp” để mời nhà vườn chào.
+        </p>
 
         <section
           aria-label="Danh sách lô nguyên liệu từ HTX"
@@ -313,7 +314,7 @@ export function FactoryPortal() {
             >
               <Table className="min-w-[660px]">
                 <TableCaption className="sr-only">
-                  Bảng danh sách lô từ HTX và giữ chỗ cho nhà máy chế biến.
+                  Bảng danh sách lô nguyên liệu từ HTX.
                 </TableCaption>
                 <TableHeader>
                   <TableRow className="border-b border-border-subtle bg-surface-subtle/75 hover:bg-surface-subtle/75">
@@ -347,79 +348,53 @@ export function FactoryPortal() {
                     >
                       Trạng thái
                     </TableHead>
-                    <TableHead
-                      scope="col"
-                      className="px-3.5 py-2 text-right text-[11.5px] font-medium text-muted-foreground"
-                    >
-                      Thao tác
-                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredItems.map((lot) => {
-                    const disabledReserve =
-                      !canReserve || lot.available_weight_kg <= 0;
-
-                    return (
-                      <TableRow
-                        key={lot.id}
-                        className="border-b border-border-subtle bg-card transition-colors hover:bg-surface-subtle/60"
-                      >
-                        <TableCell className="px-3.5 py-2.5">
-                          <span className="block font-mono text-[12.5px] font-semibold text-heading tabular-nums">
-                            {lot.lot_code}
-                          </span>
-                          <span className="block text-[11.5px] text-muted-foreground">
-                            {lot.farm_name}, {lot.province}
-                          </span>
-                        </TableCell>
-                        <TableCell className="px-3.5 py-2.5">
-                          <span className="block text-[13px] font-medium text-foreground">
-                            {CULTIVAR_LABELS[lot.cultivar]}
-                          </span>
-                          <span className="block text-[11.5px] text-muted-foreground tabular-nums">
-                            {formatDateVi(lot.harvest_date)}
-                          </span>
-                        </TableCell>
-                        <TableCell className="px-3.5 py-2.5 text-right text-[13px] tabular-nums">
-                          {lot.crates_total} sọt
-                        </TableCell>
-                        <TableCell className="px-3.5 py-2.5 text-right text-[13px] tabular-nums">
-                          <span
-                            className={cn(
-                              "font-semibold",
-                              lot.available_weight_kg > 0
-                                ? "text-status-ok"
-                                : "text-muted-foreground",
-                            )}
-                          >
-                            {formatKg(lot.available_weight_kg)}
-                          </span>
-                          <span className="block text-[11.5px] text-muted-foreground">
-                            / {formatKg(lot.declared_weight_kg)}
-                          </span>
-                        </TableCell>
-                        <TableCell className="px-3.5 py-2.5">
-                          <LotStatusBadge status={lot.status} />
-                        </TableCell>
-                        <TableCell className="px-3.5 py-2.5 text-right">
-                          <Button
-                            type="button"
-                            size="sm"
-                            disabled={disabledReserve}
-                            onClick={() => setReserveTarget(lot)}
-                            className="text-xs"
-                          >
-                            <PackagePlus
-                              className="size-3"
-                              aria-hidden="true"
-                            />
-                            <span>Giữ chỗ</span>
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
+                  {filteredItems.map((lot) => (
+                    <TableRow
+                      key={lot.id}
+                      className="border-b border-border-subtle bg-card transition-colors hover:bg-surface-subtle/60"
+                    >
+                      <TableCell className="px-3.5 py-2.5">
+                        <span className="block font-mono text-[12.5px] font-semibold text-heading tabular-nums">
+                          {lot.lot_code}
+                        </span>
+                        <span className="block text-[11.5px] text-muted-foreground">
+                          {lot.farm_name}, {lot.province}
+                        </span>
+                      </TableCell>
+                      <TableCell className="px-3.5 py-2.5">
+                        <span className="block text-[13px] font-medium text-foreground">
+                          {CULTIVAR_LABELS[lot.cultivar]}
+                        </span>
+                        <span className="block text-[11.5px] text-muted-foreground tabular-nums">
+                          {formatDateVi(lot.harvest_date)}
+                        </span>
+                      </TableCell>
+                      <TableCell className="px-3.5 py-2.5 text-right text-[13px] tabular-nums">
+                        {lot.crates_total} sọt
+                      </TableCell>
+                      <TableCell className="px-3.5 py-2.5 text-right text-[13px] tabular-nums">
+                        <span
+                          className={cn(
+                            "font-semibold",
+                            lot.available_weight_kg > 0
+                              ? "text-status-ok"
+                              : "text-muted-foreground",
+                          )}
+                        >
+                          {formatKg(lot.available_weight_kg)}
+                        </span>
+                        <span className="block text-[11.5px] text-muted-foreground">
+                          / {formatKg(lot.declared_weight_kg)}
+                        </span>
+                      </TableCell>
+                      <TableCell className="px-3.5 py-2.5">
+                        <LotStatusBadge status={lot.status} />
+                      </TableCell>
+                    </TableRow>
+                  ))}
                 </TableBody>
               </Table>
             </div>
@@ -567,28 +542,23 @@ export function FactoryPortal() {
 
           <div className="space-y-1.5 border-t border-border-subtle pt-2.5">
             <div className="flex items-baseline justify-between text-xs">
-              <span className="text-muted-foreground">Tỷ lệ đã giữ chỗ</span>
+              <span className="text-muted-foreground">Tỷ lệ đã phân bổ</span>
               <span className="font-semibold text-heading tabular-nums">
-                {stats.reservedPct}%
+                {stats.allocatedPct}%
               </span>
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-subtle">
               <div
                 className="h-full rounded-full bg-primary transition-all"
-                style={{ width: `${stats.reservedPct}%` }}
+                style={{ width: `${stats.allocatedPct}%` }}
               />
             </div>
             <p className="text-[11px] text-muted-foreground tabular-nums">
-              {formatKg(stats.reservedKg)} / {formatKg(stats.totalDeclaredKg)}
+              {formatKg(stats.allocatedKg)} / {formatKg(stats.totalDeclaredKg)}
             </p>
           </div>
         </section>
       </aside>
-
-      <ReserveLotDialog
-        lot={reserveTarget}
-        onClose={() => setReserveTarget(null)}
-      />
     </div>
   );
 }

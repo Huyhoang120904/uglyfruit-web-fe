@@ -30,6 +30,39 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+function DemandProgress({ demand }: { demand: DemandRead }) {
+  const { confirmed_kg, quantity_kg, remaining_kg } = demand;
+  const percent = quantity_kg > 0 ? (confirmed_kg / quantity_kg) * 100 : 0;
+  return (
+    <div className="space-y-1">
+      <div className="flex flex-wrap justify-between gap-x-3 text-xs tabular-nums">
+        <span className="font-medium text-heading">
+          Đã chốt {formatKg(confirmed_kg)} / {formatKg(quantity_kg)}
+        </span>
+        {demand.status === "open" ? (
+          <span className="text-muted-foreground">
+            Còn cần {formatKg(remaining_kg)}
+          </span>
+        ) : null}
+      </div>
+      <div
+        role="progressbar"
+        aria-label="Khối lượng đã chốt"
+        aria-valuemin={0}
+        aria-valuemax={quantity_kg}
+        aria-valuenow={Math.min(confirmed_kg, quantity_kg)}
+        aria-valuetext={`${formatKg(confirmed_kg)} trên ${formatKg(quantity_kg)}`}
+        className="h-1.5 w-full overflow-hidden rounded-full bg-surface-subtle"
+      >
+        <div
+          className="h-full rounded-full bg-status-ok"
+          style={{ width: `${Math.min(100, percent)}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function DemandCard({
   demand,
   actions,
@@ -56,6 +89,8 @@ export function DemandCard({
           {demand.is_expired ? "Đã quá hạn" : DEMAND_STATUS_LABELS[demand.status]}
         </StatusDot>
       </header>
+
+      <DemandProgress demand={demand} />
 
       <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 sm:grid-cols-3">
         <Fact label="Giống · Dây chuyền">

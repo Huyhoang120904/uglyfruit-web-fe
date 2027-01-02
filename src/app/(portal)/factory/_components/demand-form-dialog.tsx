@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { describeApiError, isStaleResourceError } from "@/lib/api-error";
+import { ApiProblemError } from "@/lib/fetch-client";
 import {
   CULTIVAR_LABELS,
   cultivarSchema,
@@ -47,6 +48,9 @@ import {
   useDemandFactoryOptions,
   useUpdateDemand,
 } from "@/app/(portal)/factory/_queries";
+
+/** Lỗi 409 mà người dùng sửa lại được ngay trong form, nên không đóng hộp thoại. */
+const FIXABLE_CODES = ["DEMAND_HAS_CONFIRMED_LOTS", "QUANTITY_BELOW_CONFIRMED"];
 
 const CONTROL_CLASS = "h-9 w-full rounded-md text-[13px]";
 
@@ -172,7 +176,10 @@ export function DemandFormDialog({
       onClose();
     } catch (error) {
       // Lỗi đã hiển thị qua toast; nhu cầu đã đóng thì không còn sửa được.
-      if (demand && isStaleResourceError(error)) onClose();
+      const fixable =
+        error instanceof ApiProblemError &&
+        FIXABLE_CODES.includes(error.code ?? "");
+      if (demand && isStaleResourceError(error) && !fixable) onClose();
     }
   }
 
@@ -186,6 +193,9 @@ export function DemandFormDialog({
           <DialogDescription className="text-xs">
             Nhà vườn sẽ thấy giá, ngày nhận và yêu cầu chất lượng đúng như xưởng
             nhập. Giờ tính theo giờ Việt Nam.
+            {demand
+              ? " Đổi giống, dây chuyền, giá, ngày nhận, độ chín hoặc ngưỡng chất lượng sẽ tự huỷ các đề nghị đang chờ; đã có lô chốt thì không đổi được."
+              : ""}
           </DialogDescription>
         </DialogHeader>
 

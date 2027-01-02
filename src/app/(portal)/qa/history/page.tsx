@@ -303,17 +303,19 @@ export default function QAHistoryPage() {
                         </span>
                       </TableCell>
 
-                      <TableCell className="max-w-xs px-3 py-3 align-top">
+                      <TableCell className="min-w-64 max-w-xs whitespace-normal px-3 py-3 align-top">
                         <p className="text-xs leading-relaxed text-foreground">
                           {entry.reason}
                         </p>
                         {isVoided ? (
-                          <div className="mt-1.5 inline-flex items-center gap-1 rounded-[5px] border border-status-err-border bg-card px-2 py-0.5 font-mono text-[10.5px] text-status-err">
+                          <div className="mt-1.5 inline-flex max-w-full items-start gap-1 rounded-[5px] border border-status-err-border bg-card px-2 py-0.5 font-mono text-[10.5px] text-status-err">
                             <AlertTriangle
-                              className="size-3 shrink-0"
+                              className="mt-0.5 size-3 shrink-0"
                               aria-hidden="true"
                             />
-                            lot_material_data_changed_requires_kcs_reapproval
+                            <span className="min-w-0 break-all">
+                              lot_material_data_changed_requires_kcs_reapproval
+                            </span>
                           </div>
                         ) : null}
                       </TableCell>

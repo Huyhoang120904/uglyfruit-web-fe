@@ -2,6 +2,7 @@ import { fetchClient } from "@/lib/fetch-client";
 import {
   gradingCardReadSchema,
   lotDetailReadSchema,
+  demandFactoryOptionsSchema,
   paginatedLotsSchema,
   type CreateGradingCardDraftPayload,
   type GradingCardRead,
@@ -66,4 +67,20 @@ export async function signQAGradingCard(
     { reviewer_name: reviewerName },
   );
   return gradingCardReadSchema.parse(raw);
+}
+
+export interface QAFactoryOption {
+  id: string;
+  name: string;
+}
+
+/** Các xưởng đang hoạt động mà tài khoản được lập phiếu. */
+export async function fetchQAFactoryOptions(
+  signal?: AbortSignal,
+): Promise<QAFactoryOption[]> {
+  const raw = await fetchClient.get<unknown>("/demands/factory-options", {
+    signal,
+    cache: "no-store",
+  });
+  return demandFactoryOptionsSchema.parse(raw);
 }

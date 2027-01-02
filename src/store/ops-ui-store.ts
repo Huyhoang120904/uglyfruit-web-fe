@@ -14,7 +14,6 @@ export interface OpsUIState {
   selectedLotId: string | null;
   lotFilters: LotFilters;
   createDialogOpen: boolean;
-  reserveLotId: string | null;
 }
 
 export interface OpsUIActions {
@@ -24,7 +23,6 @@ export interface OpsUIActions {
   setLotFilters: (partial: Partial<LotFilters>) => void;
   resetLotFilters: () => void;
   setCreateDialogOpen: (open: boolean) => void;
-  setReserveLotId: (lotId: string | null) => void;
 }
 
 export type OpsUIStore = OpsUIState & OpsUIActions;
@@ -41,7 +39,6 @@ export const defaultOpsUIState: OpsUIState = {
   selectedLotId: null,
   lotFilters: defaultLotFilters,
   createDialogOpen: false,
-  reserveLotId: null,
 };
 
 export function createOpsUIStore(initState: Partial<OpsUIState> = {}) {
@@ -65,6 +62,5 @@ export function createOpsUIStore(initState: Partial<OpsUIState> = {}) {
       })),
     resetLotFilters: () => set({ lotFilters: defaultLotFilters }),
     setCreateDialogOpen: (createDialogOpen) => set({ createDialogOpen }),
-    setReserveLotId: (reserveLotId) => set({ reserveLotId }),
   }));
 }

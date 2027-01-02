@@ -186,7 +186,7 @@ export function GrowerLotFormDialog({
           </DialogTitle>
           <DialogDescription className="text-xs">
             {lot
-              ? "Sửa thông tin nào ngoài ghi chú thì phiếu kiểm định hiện có hết hiệu lực và KCS phải duyệt lại. Mã lô giữ nguyên."
+              ? "Sửa thông tin nào ngoài ghi chú thì phiếu kiểm định hiện có hết hiệu lực, KCS phải duyệt lại và các lời mời, lời chào đang chờ tự huỷ. Mã lô giữ nguyên."
               : "Nhập thông tin giống xoài, ngày thu hoạch và khối lượng để gửi yêu cầu kiểm định chất lượng."}
           </DialogDescription>
         </DialogHeader>
