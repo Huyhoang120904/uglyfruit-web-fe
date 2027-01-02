@@ -84,8 +84,6 @@ export const WORKSPACES: Record<WorkspaceKey, WorkspaceDefinition> = {
         href: "/grower/trips",
         label: "Lịch ghép chuyến & Cước",
         Icon: Truck,
-        isPreview: true,
-        badge: { text: "1", tone: "neutral" },
       },
       {
         href: "/grower/settlement",
