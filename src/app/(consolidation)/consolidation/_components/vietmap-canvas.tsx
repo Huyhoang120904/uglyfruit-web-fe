@@ -3,7 +3,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
 import type { Map as MapLibreMap, Marker as MapLibreMarker } from "maplibre-gl";
-import { Crosshair, Layers, MapPin, Maximize2, Navigation } from "lucide-react";
+import { Crosshair, EyeOff, Layers, MapPin, Maximize2, Navigation } from "lucide-react";
 import {
   TRIP_PALETTE,
   VIETMAP_STYLE_LABELS,
@@ -35,6 +35,7 @@ interface VietMapCanvasProps {
   onSelectTrip?: (tripCode: string) => void;
   destination: ConsolidationDestination | null;
   pendingMarkers: CanvasMarkerPoint[];
+  hiddenStopsNotice?: string | null;
 }
 
 const DEFAULT_CENTER: [number, number] = [107.18, 10.98];
@@ -99,6 +100,7 @@ export function VietMapCanvas({
   onSelectTrip,
   destination,
   pendingMarkers,
+  hiddenStopsNotice,
 }: VietMapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -381,8 +383,18 @@ export function VietMapCanvas({
 
         for (const stop of trip.stops) {
           if (stop.stop_type === "factory_dropoff" || stop.stop_type === "destination") continue;
+          if (
+            stop.geo_lat === null ||
+            stop.geo_lng === null ||
+            !Number.isFinite(stop.geo_lat) ||
+            !Number.isFinite(stop.geo_lng)
+          ) {
+            continue;
+          }
 
-          extend(stop.geo_lng, stop.geo_lat);
+          const stopLat = stop.geo_lat;
+          const stopLng = stop.geo_lng;
+          extend(stopLng, stopLat);
           // Bare outer wrapper so MapLibre's inline transform/anchor isn't multiplied by scale/relative/transition
           const wrapper = document.createElement("div");
           wrapper.style.zIndex = isActive ? "2" : "1";
@@ -438,7 +450,7 @@ export function VietMapCanvas({
           );
 
           const marker = new ml.Marker({ element: wrapper, anchor: "center" })
-            .setLngLat([stop.geo_lng, stop.geo_lat])
+            .setLngLat([stopLng, stopLat])
             .setPopup(popup)
             .addTo(map);
           markersRef.current.push(marker);
@@ -612,6 +624,17 @@ export function VietMapCanvas({
           <span>Vừa khung</span>
         </button>
       </div>
+
+      {/* Thông báo điểm lấy ẩn toạ độ */}
+      {hiddenStopsNotice ? (
+        <div
+          role="status"
+          className="pointer-events-auto absolute left-3 top-14 z-20 flex max-w-[calc(100%-64px)] items-start gap-2 rounded-lg border border-border bg-card/95 px-3 py-2 text-[11px] leading-snug text-heading shadow-sm backdrop-blur-xs sm:max-w-md"
+        >
+          <EyeOff className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span>{hiddenStopsNotice}</span>
+        </div>
+      ) : null}
 
       {/* Trạng thái chọn toạ độ trực tiếp trên bản đồ */}
       {pickMode !== "none" ? (

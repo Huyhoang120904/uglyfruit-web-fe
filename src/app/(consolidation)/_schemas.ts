@@ -1,4 +1,8 @@
 import { z } from "zod";
+import { numberSchema } from "@/lib/demand-contract";
+import { ripenessSchema } from "@/lib/lot-contract";
+
+const intSchema = numberSchema.pipe(z.number().int());
 
 export const VIETMAP_STYLE_VALUES = ["tm", "lm"] as const;
 export type VietMapStyle = (typeof VIETMAP_STYLE_VALUES)[number];
@@ -20,7 +24,7 @@ export const vietMapStatusSchema = z.object({
   tilemap_configured: z.boolean(),
   services_key_configured: z.boolean(),
   available_styles: z.array(z.string()),
-  cached_snapshots_count: z.coerce.number().int().min(0),
+  cached_snapshots_count: intSchema.refine((n) => n >= 0),
 });
 export type VietMapStatus = z.infer<typeof vietMapStatusSchema>;
 
@@ -30,11 +34,11 @@ export const candidateCollectionPointSchema = z.object({
   name: z.string(),
   province: z.string(),
   commune: z.string().nullable().optional(),
-  geo_lat: z.coerce.number().nullable().optional(),
-  geo_lng: z.coerce.number().nullable().optional(),
+  geo_lat: numberSchema.nullable().optional(),
+  geo_lng: numberSchema.nullable().optional(),
   truck_2t_accessible: z.boolean().nullable().optional(),
   feeder_transfer_required: z.boolean().optional().default(false),
-  estimated_feeder_cost_vnd: z.coerce.number().nullable().optional(),
+  estimated_feeder_cost_vnd: numberSchema.nullable().optional(),
 });
 export type CandidateCollectionPoint = z.infer<
   typeof candidateCollectionPointSchema
@@ -46,8 +50,8 @@ export const candidateFactorySchema = z.object({
   name: z.string(),
   province: z.string(),
   commune: z.string().nullable().optional(),
-  geo_lat: z.coerce.number().nullable().optional(),
-  geo_lng: z.coerce.number().nullable().optional(),
+  geo_lat: numberSchema.nullable().optional(),
+  geo_lng: numberSchema.nullable().optional(),
   process_types: z.array(z.string()).default([]),
   accepted_cultivars: z.array(z.string()).default([]),
 });
@@ -55,21 +59,28 @@ export type CandidateFactory = z.infer<typeof candidateFactorySchema>;
 
 export const candidateLotSchema = z.object({
   id: z.string(),
+  offer_id: z.string(),
+  factory_id: z.string(),
+  receiving_date: z.string(),
+  window_start: z.string().nullable(),
+  window_end: z.string().nullable(),
+  ripeness: ripenessSchema.nullable(),
+  is_own: z.boolean(),
   lot_code: z.string(),
   farm_name: z.string(),
   province: z.string(),
   cultivar: z.string(),
   harvest_date: z.string().nullable().optional(),
-  declared_weight_kg: z.coerce.number(),
-  available_weight_kg: z.coerce.number(),
-  crates_total: z.coerce.number().int().nullable().optional(),
+  declared_weight_kg: numberSchema,
+  available_weight_kg: numberSchema,
+  crates_total: intSchema.nullable().optional(),
   status: z.string(),
   collection_point_id: z.string().nullable().optional(),
-  geo_lat: z.coerce.number().nullable().optional(),
-  geo_lng: z.coerce.number().nullable().optional(),
+  geo_lat: numberSchema.nullable().optional(),
+  geo_lng: numberSchema.nullable().optional(),
   truck_2t_accessible: z.boolean().nullable().optional(),
   feeder_transfer_required: z.boolean().optional().default(false),
-  estimated_feeder_cost_vnd: z.coerce.number().nullable().optional(),
+  estimated_feeder_cost_vnd: numberSchema.nullable().optional(),
 });
 export type CandidateLot = z.infer<typeof candidateLotSchema>;
 
@@ -108,6 +119,7 @@ export type SandboxLotInput = z.infer<typeof sandboxLotInputSchema>;
 export const planConsolidationRequestSchema = z.object({
   source_mode: sourceModeSchema,
   factory_id: z.string().nullable().optional(),
+  receiving_date: z.string().nullable().optional(),
   lot_ids: z.array(z.string()).nullable().optional(),
   destination: destinationSchema.nullable().optional(),
   sandbox_lots: z.array(sandboxLotInputSchema).optional(),
@@ -122,24 +134,25 @@ export type PlanConsolidationRequest = z.infer<
 >;
 
 export const tripStopSchema = z.object({
-  sequence: z.coerce.number().int(),
+  sequence: intSchema,
   stop_type: z.string(),
   lot_code: z.string().nullable().optional(),
   label: z.string(),
   province: z.string().nullable().optional(),
-  geo_lat: z.coerce.number(),
-  geo_lng: z.coerce.number(),
+  geo_lat: numberSchema.nullable(),
+  geo_lng: numberSchema.nullable(),
+  is_own: z.boolean().default(true),
   eta_time: z.string().nullable().optional(),
   departure_time: z.string().nullable().optional(),
-  loading_minutes: z.coerce.number().optional().default(0),
-  leg_distance_km: z.coerce.number().optional().default(0),
-  leg_duration_min: z.coerce.number().optional().default(0),
-  crates: z.coerce.number().int().optional().default(0),
-  net_weight_kg: z.coerce.number().optional().default(0),
-  gross_weight_kg: z.coerce.number().optional().default(0),
+  loading_minutes: numberSchema.optional().default(0),
+  leg_distance_km: numberSchema.optional().default(0),
+  leg_duration_min: numberSchema.optional().default(0),
+  crates: intSchema.optional().default(0),
+  net_weight_kg: numberSchema.optional().default(0),
+  gross_weight_kg: numberSchema.optional().default(0),
   truck_2t_accessible: z.boolean().nullable().optional(),
   feeder_transfer_required: z.boolean().optional().default(false),
-  feeder_cost_vnd: z.coerce.number().optional().default(0),
+  feeder_cost_vnd: numberSchema.optional().default(0),
 });
 export type TripStop = z.infer<typeof tripStopSchema>;
 
@@ -168,25 +181,27 @@ export const constraintCheckSchema = z.object({
 });
 export type ConstraintCheck = z.infer<typeof constraintCheckSchema>;
 
-export const routeCoordSchema = z.tuple([z.coerce.number(), z.coerce.number()]);
+export const routeCoordSchema = z.tuple([numberSchema, numberSchema]);
 
 export const plannedTripSchema = z.object({
   trip_code: z.string(),
+  offer_ids: z.array(z.string()).default([]),
+  has_hidden_stops: z.boolean().default(false),
   color_hex: z.string(),
   vehicle_class: z.string(),
-  gross_vehicle_weight_kg: z.coerce.number(),
-  total_net_kg: z.coerce.number(),
-  total_gross_cargo_kg: z.coerce.number(),
-  total_crates: z.coerce.number().int(),
-  crate_limit: z.coerce.number().int(),
-  utilization_pct: z.coerce.number(),
+  gross_vehicle_weight_kg: numberSchema,
+  total_net_kg: numberSchema,
+  total_gross_cargo_kg: numberSchema,
+  total_crates: intSchema,
+  crate_limit: intSchema,
+  utilization_pct: numberSchema,
   stacking_status: z.string(),
   can_confirm: z.boolean(),
-  road_distance_km: z.coerce.number(),
+  road_distance_km: numberSchema,
   within_120km_policy: z.boolean(),
-  estimated_duration_min: z.coerce.number(),
+  estimated_duration_min: numberSchema,
   routing_provider: z.string(),
-  estimated_toll_vnd: z.coerce.number().nullable().optional(),
+  estimated_toll_vnd: numberSchema.nullable().optional(),
   base_truck_cost_vnd: z.coerce.number(),
   extra_stops_fee_vnd: z.coerce.number(),
   loading_fee_vnd: z.coerce.number(),
